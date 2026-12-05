@@ -59,10 +59,9 @@ float scene_sdf(
     // Main head (ellipsoid)
     float head = sdf_ellipsoid(p, (float3)(0.0f, 0.0f, 0.0f), head_radii);
 
-    // Eye sockets (subtract from head)
-    float eye_offset_x = eye_separation / 2.0f;
-    float3 eye_pos_l = (float3)(-eye_offset_x, eye_height, eye_depth);
-    float3 eye_pos_r = (float3)(eye_offset_x, eye_height, eye_depth);
+    // Eye sockets (subtract from head) - eye_separation matches Python head.py directly
+    float3 eye_pos_l = (float3)(-eye_separation, eye_height, eye_depth);
+    float3 eye_pos_r = (float3)(eye_separation, eye_height, eye_depth);
 
     float eye_socket_l = sdf_sphere(p, eye_pos_l, eye_socket_radius);
     float eye_socket_r = sdf_sphere(p, eye_pos_r, eye_socket_radius);
@@ -70,9 +69,11 @@ float scene_sdf(
 
     head = sdf_smooth_subtraction(eye_sockets, head, eye_socket_smooth);
 
-    // Eyeballs (add to head)
-    float eyeball_l = sdf_sphere(p, eye_pos_l, eyeball_radius);
-    float eyeball_r = sdf_sphere(p, eye_pos_r, eyeball_radius);
+    // Eyeballs (add to head, slightly proud of socket)
+    float3 eyeball_pos_l = eye_pos_l + (float3)(0.0f, 0.0f, 0.05f);
+    float3 eyeball_pos_r = eye_pos_r + (float3)(0.0f, 0.0f, 0.05f);
+    float eyeball_l = sdf_sphere(p, eyeball_pos_l, eyeball_radius);
+    float eyeball_r = sdf_sphere(p, eyeball_pos_r, eyeball_radius);
     float eyeballs = fmin(eyeball_l, eyeball_r);
 
     head = sdf_smooth_union(head, eyeballs, eyeball_smooth);
@@ -286,9 +287,10 @@ __kernel void render_frame(
         return;
     }
 
-    // Calculate ray direction
-    float aspect = (float)width / (float)height;
-    float fov_scale = tan(camera_fov * 0.5f);
+    // Calculate ray direction (account for ~2:1 terminal character height-to-width ratio)
+    float aspect = ((float)width / (float)height) * 0.5f;
+    float fov_rad = camera_fov * (3.14159265359f / 180.0f);
+    float fov_scale = tan(fov_rad * 0.5f);
 
     // Normalized device coordinates
     float ndc_x = (2.0f * ((float)x + 0.5f) / (float)width - 1.0f) * aspect * fov_scale;

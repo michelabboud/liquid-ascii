@@ -1,7 +1,7 @@
 # Ruff configuration for liquid-ascii
 
-# Target Python 3.11+
-target-version = "py311"
+# Target Python 3.12+
+target-version = "py312"
 
 # Set line length
 line-length = 100

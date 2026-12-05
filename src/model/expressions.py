@@ -196,7 +196,7 @@ class ExpressionManager:
             )
 
         self.target_expression = EXPRESSIONS[expression_name]
-        self.transition_start_time = time.time()
+        self.transition_start_time = time.monotonic()
         self.transition_duration = (
             duration if duration is not None else self.target_expression.duration
         )
@@ -211,7 +211,7 @@ class ExpressionManager:
             duration: Transition duration in seconds
         """
         self.target_expression = expression
-        self.transition_start_time = time.time()
+        self.transition_start_time = time.monotonic()
         self.transition_duration = duration
         self.is_transitioning = True
 
@@ -226,8 +226,11 @@ class ExpressionManager:
             return self.current_expression
 
         # Calculate transition progress
-        elapsed = time.time() - self.transition_start_time
-        t = elapsed / self.transition_duration
+        elapsed = time.monotonic() - self.transition_start_time
+        if self.transition_duration <= 0:
+            t = 1.0
+        else:
+            t = elapsed / self.transition_duration
 
         if t >= 1.0:
             # Transition complete

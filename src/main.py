@@ -9,9 +9,14 @@ import argparse
 import asyncio
 import sys
 from pathlib import Path
-from typing import Optional
 
-from .audio import AudioPlayer, EdgeTTSEngine, LipSyncGenerator
+from .audio import (
+    AudioLipSyncSampler,
+    AudioPlayer,
+    EdgeTTSEngine,
+    LipSyncGenerator,
+    create_tts_engine,
+)
 from .chat import ChatSession
 from .config import (
     AppConfig,
@@ -25,8 +30,8 @@ from .config import (
     load_preset,
     save_preset,
 )
-from .model import CharacterHead
-from .model.visemes import VisemeController
+from .model import DEFAULT_MORPH_SEQUENCE, CharacterHead, MorphingHead
+from .model.visemes import VisemeController, simple_text_to_visemes
 from .renderer import ASCIIShader, Camera, QualityLevel, Raymarcher
 from .terminal import PRESET_SCHEMES, Display, EffectsCompositor
 from .tutor import TextTutor
@@ -172,7 +177,7 @@ def create_head_renderer(
     cel_shading: bool = False,
     cel_bands: int = 3,
     use_opencl: bool = False,
-    opencl_device_index: Optional[int] = None,
+    opencl_device_index: int | None = None,
 ) -> tuple:
     """
     Create a head model with renderer.
@@ -193,12 +198,12 @@ def create_head_renderer(
         (head, raymarcher) tuple or (head, opencl_renderer) tuple
     """
     head = CharacterHead(character_name=character)
-    camera = Camera(position=(0, 0, -3.5), target=(0, 0, 0))
+    camera = Camera(position=(0, 0, 3.8), target=(0, 0, 0), fov=48.0)
     shader = ASCIIShader(
         ramp=ramp,
         lighting_preset=lighting,
         cel_shading=cel_shading,
-        cel_bands=cel_bands
+        cel_bands=cel_bands,
     )
 
     if use_opencl:
@@ -328,10 +333,10 @@ def run_demo_mode(
     character: str = "default",
     color_scheme: str = "default",
     rainbow_mode: str | None = None,
-    fps: float = 15.0,
+    fps: float = 20.0,
     expression: str | None = None,
     interactive: bool = False,
-    quality: str = "high",
+    quality: str = "medium",
     compositor: EffectsCompositor | None = None,
     duration: float | None = None,
     wireframe: bool = False,
@@ -339,27 +344,22 @@ def run_demo_mode(
     edge_threshold: float = 0.5,
     edge_thickness: int = 1,
     lighting: str = "default",
+    ramp: str = "standard",
+    cel_shading: bool = False,
+    cel_bands: int = 3,
     use_opencl: bool = False,
-    opencl_device_index: Optional[int] = None,
+    opencl_device_index: int | None = None,
+    animate_mode: str = "idle",
+    use_emojis: bool = False,
 ):
     """
-    Run the demo animation (idle head with blinking).
+    Run the live animated demo mode.
 
-    Args:
-        character: Character preset name
-        color_scheme: Color scheme name
-        rainbow_mode: Rainbow mode name
-        fps: Target frames per second
-        expression: Initial expression
-        interactive: Enable keyboard controls
-        quality: Quality level (low/medium/high/ultra/auto)
-        compositor: Optional effects compositor for visual effects
-        duration: Duration in seconds (None = run until interrupted)
-        wireframe: Enable wireframe/edge-only rendering
-        edge_char: Character to use for wireframe edges
-        edge_threshold: Edge detection sensitivity (0-2)
-        edge_thickness: Edge thickness in pixels
-        lighting: Lighting preset name
+    Supported `animate_mode` values:
+        - "idle": 3D sway, eye glances, blinking, breathing, and character motion
+        - "expressions": smoothly cycles through facial expressions
+        - "talk": live viseme lip-sync talking showcase (no audio required)
+        - "morph": real-time liquid SDF morphing between character presets
     """
     from .terminal import (
         PRESET_SCHEMES,
@@ -371,22 +371,71 @@ def run_demo_mode(
     display = Display(target_fps=fps)
     terminal_width, terminal_height = display.get_size()
 
-    # Calculate optimal resolution based on terminal size
-    width, height = calculate_optimal_resolution(terminal_width, terminal_height)
+    # Calculate optimal resolution based on terminal size (capped for smooth real-time FPS)
+    width, height = calculate_optimal_resolution(
+        terminal_width, terminal_height, max_width=96, max_height=48
+    )
 
     head, raymarcher = create_head_renderer(
-        width, height, character, quality, lighting=lighting,
-        use_opencl=use_opencl, opencl_device_index=opencl_device_index
+        width,
+        height,
+        character,
+        quality,
+        ramp=ramp,
+        lighting=lighting,
+        cel_shading=cel_shading,
+        cel_bands=cel_bands,
+        use_opencl=use_opencl,
+        opencl_device_index=opencl_device_index,
     )
+
+    # Liquid morphing head when in morph mode
+    morph_head: MorphingHead | None = None
+    if animate_mode == "morph":
+        seq = [character] + [c for c in DEFAULT_MORPH_SEQUENCE if c != character]
+        morph_head = MorphingHead(characters=seq, hold_duration=2.0, morph_duration=1.4)
+        active_head = morph_head
+    else:
+        active_head = head
 
     # Set initial expression if specified
     if expression:
-        head.set_expression(expression)
+        active_head.set_expression(expression)
 
     if rainbow_mode:
         display.set_rainbow(mode=rainbow_mode)
     else:
         display.set_color_scheme(color_scheme)
+
+    # Expression cycling state
+    expr_cycle = [
+        "happy",
+        "surprised",
+        "angry",
+        "wink",
+        "thinking",
+        "sad",
+        "excited",
+        "confused",
+        "skeptical",
+        "neutral",
+    ]
+    expr_idx = 0
+    expr_timer = 0.0
+    expr_interval = 2.4
+    if animate_mode == "expressions":
+        active_head.set_expression(expr_cycle[0], duration=0.5)
+
+    # Talking demo viseme controller (offline animated speech)
+    talk_viseme: VisemeController | None = None
+    talk_cycle_len = 6.0
+    if animate_mode == "talk":
+        sample_phrase = (
+            "Hello! Watch my liquid three-D ASCII face come alive with smooth "
+            "visemes, blinking eyes, and expressive motion!"
+        )
+        talk_viseme = VisemeController()
+        talk_viseme.load_cues(simple_text_to_visemes(sample_phrase, duration=talk_cycle_len))
 
     # Interactive controls
     input_handler = None
@@ -402,109 +451,184 @@ def run_demo_mode(
         input_handler = InteractiveInputHandler(display.term)
         controller = InteractiveController(input_handler)
 
-    def update(dt: float) -> str:
-        nonlocal current_scheme_idx, current_rainbow_idx, current_fps, rainbow_mode, elapsed_time
+    def _render_current() -> tuple[str, object]:
+        use_feature_colors = (
+            not wireframe
+            and rainbow_mode is None
+            and not use_opencl
+            and compositor is None
+        )
+        scheme_obj = PRESET_SCHEMES.get(color_schemes[current_scheme_idx], PRESET_SCHEMES["default"])
+        frame = raymarcher.render_head(
+            active_head,
+            color_scheme=scheme_obj if use_feature_colors else None,
+            use_emojis=use_emojis,
+            use_edges=False,
+            wireframe=wireframe,
+            edge_char=edge_char,
+            edge_threshold=edge_threshold,
+            edge_thickness=edge_thickness,
+        )
+        intensities = None if (wireframe or use_feature_colors) else raymarcher.get_last_intensities()
+        return frame, intensities
 
-        # Check duration limit
-        if duration is not None:
-            elapsed_time += dt
-            if elapsed_time >= duration:
-                return None  # Signal to stop the loop
+    def _status_text() -> str:
+        if morph_head is not None:
+            return morph_head.status_label
+        if animate_mode == "expressions":
+            return f"{character} | expr: {expr_cycle[expr_idx]}"
+        if animate_mode == "talk":
+            return f"{character} | talking animation"
+        expr_cur = head.get_current_expression() if hasattr(head, "get_current_expression") else None
+        if expr_cur and expr_cur != "neutral":
+            return f"{character} | expr: {expr_cur}"
+        return f"{character} | {animate_mode}"
 
-        # Process interactive input
-        if interactive and controller:
-            if not controller.process_input():
-                return None  # Signal quit
+    def update(dt: float):
+        nonlocal current_scheme_idx, current_rainbow_idx, current_fps, rainbow_mode
+        nonlocal elapsed_time, expr_idx, expr_timer
 
-            # Check for expression changes
+        elapsed_time += dt
+        if duration is not None and elapsed_time >= duration:
+            return None
+
+        # Process interactive input (single poll per frame so keys aren't lost)
+        if interactive and controller and input_handler:
             event = input_handler.poll_input(timeout=0.0)
             if event:
-                # Expression commands
-                expr_name = input_handler.get_expression_name(event.command)
-                if expr_name:
-                    head.set_expression(expr_name)
-
-                # Color scheme cycling
+                if event.command == InputCommand.QUIT:
+                    return None
+                elif event.command == InputCommand.PAUSE:
+                    controller.paused = not controller.paused
+                elif event.command == InputCommand.HELP:
+                    input_handler.toggle_help()
+                elif event.command == InputCommand.TILT_UP:
+                    controller.head_tilt_x = max(-controller.max_tilt, controller.head_tilt_x - controller.tilt_speed)
+                elif event.command == InputCommand.TILT_DOWN:
+                    controller.head_tilt_x = min(controller.max_tilt, controller.head_tilt_x + controller.tilt_speed)
+                elif event.command == InputCommand.TURN_LEFT:
+                    controller.head_tilt_y = max(-controller.max_tilt, controller.head_tilt_y - controller.tilt_speed)
+                elif event.command == InputCommand.TURN_RIGHT:
+                    controller.head_tilt_y = min(controller.max_tilt, controller.head_tilt_y + controller.tilt_speed)
+                elif event.command == InputCommand.LEAN_LEFT:
+                    controller.head_tilt_z = max(-controller.max_tilt, controller.head_tilt_z - controller.tilt_speed)
+                elif event.command == InputCommand.LEAN_RIGHT:
+                    controller.head_tilt_z = min(controller.max_tilt, controller.head_tilt_z + controller.tilt_speed)
                 elif event.command == InputCommand.CYCLE_COLOR_SCHEME:
                     current_scheme_idx = (current_scheme_idx + 1) % len(color_schemes)
-                    new_scheme = color_schemes[current_scheme_idx]
-                    display.set_color_scheme(new_scheme)
+                    display.set_color_scheme(color_schemes[current_scheme_idx])
                     rainbow_mode = None
-
-                # Rainbow mode cycling
                 elif event.command == InputCommand.CYCLE_RAINBOW:
                     current_rainbow_idx = (current_rainbow_idx + 1) % len(rainbow_modes)
                     rainbow_mode = rainbow_modes[current_rainbow_idx]
                     display.set_rainbow(mode=rainbow_mode)
-
-                # FPS adjustment
                 elif event.command == InputCommand.FPS_INCREASE:
                     current_fps = min(60.0, current_fps + 2.0)
                     display.target_fps = current_fps
-
+                    display._frame_time = 1.0 / current_fps
                 elif event.command == InputCommand.FPS_DECREASE:
                     current_fps = max(5.0, current_fps - 2.0)
                     display.target_fps = current_fps
-
-            # Apply head tilt from controller
-            tilt_x, tilt_y, tilt_z = controller.get_head_tilt()
-            head.set_head_tilt(tilt_x, tilt_y, tilt_z)
-
-            # Skip update if paused
-            if controller.is_paused():
-                sdf = head.get_sdf()
-                if wireframe:
-                    frame = raymarcher.render_frame_wireframe(
-                        sdf,
-                        edge_char=edge_char,
-                        normal_threshold=edge_threshold,
-                        edge_thickness=edge_thickness,
-                    )
+                    display._frame_time = 1.0 / current_fps
                 else:
-                    frame = raymarcher.render_frame(sdf)
+                    expr_name = input_handler.get_expression_name(event.command)
+                    if expr_name:
+                        active_head.set_expression(expr_name)
 
-                # Apply effects if compositor is available
+            # Apply manual tilt only if user has moved head with keys
+            tilt_x, tilt_y, tilt_z = controller.get_head_tilt()
+            if tilt_x != 0.0 or tilt_y != 0.0 or tilt_z != 0.0:
+                active_head.set_head_tilt(tilt_x, tilt_y, tilt_z)
+
+            if controller.is_paused():
+                frame, intensities = _render_current()
                 if compositor:
                     frame = compositor.render(frame)
-
-                # Show pause indicator
                 if input_handler.is_help_visible():
                     return input_handler.get_help_text()
-                return frame + "\n[PAUSED] Press SPACE to resume, H for help"
+                return frame + "\n[PAUSED] Press SPACE to resume, H for help", intensities, "PAUSED"
 
-        # Normal update
-        head.update(dt)
-        sdf = head.get_sdf()
-        if wireframe:
-            frame = raymarcher.render_frame_wireframe(
-                sdf,
-                edge_char=edge_char,
-                normal_threshold=edge_threshold,
-                edge_thickness=edge_thickness,
-            )
-        else:
-            frame = raymarcher.render_frame(sdf)
+        # Expression showcase cycling
+        if animate_mode == "expressions":
+            expr_timer += dt
+            if expr_timer >= expr_interval:
+                expr_timer = 0.0
+                expr_idx = (expr_idx + 1) % len(expr_cycle)
+                active_head.set_expression(expr_cycle[expr_idx], duration=0.55)
 
-        # Apply effects if compositor is available
+        # Talking demo lip-sync cycling
+        if animate_mode == "talk" and talk_viseme is not None:
+            shape = talk_viseme.update(elapsed_time % talk_cycle_len, dt)
+            active_head.set_mouth(shape.mouth_openness, shape.mouth_width, shape.lip_pucker)
+
+        # Normal animation update
+        active_head.update(dt)
+        frame, intensities = _render_current()
+
         if compositor:
             compositor.update(dt)
             frame = compositor.render(frame)
 
-        # Overlay help if visible
         if interactive and input_handler and input_handler.is_help_visible():
             return input_handler.get_help_text()
 
-        return frame
+        return frame, intensities, _status_text()
 
     expr_info = f" with expression '{expression}'" if expression else ""
     interactive_info = " (interactive mode)" if interactive else ""
-    print(f"Starting demo mode with character '{character}'{expr_info}{interactive_info}...")
+    print(f"Starting {animate_mode} animation with character '{character}'{expr_info}{interactive_info}...")
     if interactive:
         print("Press 'H' for help, ESC or 'Q' to quit")
     else:
         print("Press 'q' to quit")
 
-    display.run_loop(update, show_fps=True)
+    display.run_loop(update, show_fps=True, handle_keys=not interactive)
+
+
+async def _play_audio_with_lipsync(
+    audio_path: Path,
+    head: CharacterHead,
+    raymarcher,
+    display: Display,
+    color_scheme: str = "default",
+    wireframe: bool = False,
+    edge_char: str = "#",
+    edge_threshold: float = 0.5,
+    edge_thickness: int = 1,
+    status_prefix: str = "Speaking",
+    use_emojis: bool = False,
+):
+    """Play an audio file while animating the head with frame-accurate waveform lip sync."""
+    player = AudioPlayer()
+    duration = player.load_file(audio_path)
+    samples, sr = player.get_audio_samples()
+    sampler = AudioLipSyncSampler(samples, sr)
+    scheme_obj = PRESET_SCHEMES.get(color_scheme, PRESET_SCHEMES["default"])
+
+    try:
+        player.play()
+        while player.is_playing():
+            dt = display.wait_for_frame()
+            t = player.get_position()
+
+            shape = sampler.sample(t)
+            head.set_mouth(shape.mouth_openness, shape.mouth_width, shape.lip_pucker)
+            head.update(dt)
+
+            frame = raymarcher.render_head(
+                head,
+                color_scheme=None if wireframe else scheme_obj,
+                use_emojis=use_emojis,
+                use_edges=False,
+                wireframe=wireframe,
+                edge_char=edge_char,
+                edge_threshold=edge_threshold,
+                edge_thickness=edge_thickness,
+            )
+            status = f"{status_prefix}... {t:.1f}s / {duration:.1f}s"
+            display.render_frame(frame, status_text=status)
+    finally:
+        player.stop()
 
 
 async def run_speak_mode(
@@ -513,106 +637,238 @@ async def run_speak_mode(
     color_scheme: str = "default",
     voice: str | None = None,
     expression: str | None = None,
-    quality: str = "high",
+    quality: str = "medium",
     wireframe: bool = False,
     edge_char: str = "#",
     edge_threshold: float = 0.5,
     edge_thickness: int = 1,
     lighting: str = "default",
+    ramp: str = "standard",
+    cel_shading: bool = False,
+    cel_bands: int = 3,
     use_opencl: bool = False,
-    opencl_device_index: Optional[int] = None,
+    opencl_device_index: int | None = None,
+    tts_backend: str = "edge",
+    tts_url: str | None = None,
+    tts_model: str | None = None,
+    tts_api_key: str | None = None,
+    use_emojis: bool = False,
 ):
     """
-    Run speaking mode - head speaks given text.
-
-    Args:
-        text: Text to speak
-        character: Character preset
-        color_scheme: Color scheme
-        voice: Voice to use (None = use character's default voice)
-        expression: Initial expression
-        quality: Rendering quality
-        wireframe: Enable wireframe/edge-only rendering
-        edge_char: Character to use for wireframe edges
-        edge_threshold: Edge detection sensitivity (0-2)
-        edge_thickness: Edge thickness in pixels
-        lighting: Lighting preset name
+    Run speaking mode - head speaks given text using any configured TTS backend
+    and frame-accurate waveform lip sync.
     """
-
-    display = Display(target_fps=30.0)
+    display = Display(target_fps=24.0)
     terminal_width, terminal_height = display.get_size()
-
-    # Calculate optimal resolution based on terminal size
-    width, height = calculate_optimal_resolution(terminal_width, terminal_height)
-
-    head, raymarcher = create_head_renderer(
-        width, height, character, quality, lighting=lighting,
-        use_opencl=use_opencl, opencl_device_index=opencl_device_index
+    width, height = calculate_optimal_resolution(
+        terminal_width, terminal_height, max_width=96, max_height=48
     )
 
-    # Set initial expression if specified
+    head, raymarcher = create_head_renderer(
+        width,
+        height,
+        character,
+        quality,
+        ramp=ramp,
+        lighting=lighting,
+        cel_shading=cel_shading,
+        cel_bands=cel_bands,
+        use_opencl=use_opencl,
+        opencl_device_index=opencl_device_index,
+    )
+
     if expression:
         head.set_expression(expression)
 
     display.set_color_scheme(color_scheme)
 
-    # Use character's default voice if not specified
-    if voice is None:
+    if voice is None and tts_backend == "edge":
         voice = head.default_voice
         print(f"Using default voice for {character}: {voice}")
 
-    # Initialize TTS
-    tts = EdgeTTSEngine(voice=voice)
-    player = AudioPlayer()
-    lipsync = LipSyncGenerator()
+    tts = create_tts_engine(
+        backend=tts_backend,
+        voice=voice,
+        url=tts_url,
+        model=tts_model,
+        api_key=tts_api_key,
+    )
 
-    print("Synthesizing speech...")
-    result, word_timings = await tts.synthesize_with_timestamps(text)
+    print(f"Synthesizing speech with '{tts_backend}'...")
+    result = await tts.synthesize(text)
     print(f"Audio duration: {result.duration:.1f}s")
-
-    # Generate lip sync
-    viseme_controller = VisemeController()
-    cues = lipsync.generate_from_word_timings(word_timings)
-    viseme_controller.load_cues(cues)
-
-    # Load and play audio
-    player.load_file(result.audio_path)
 
     display.clear()
     display.hide_cursor()
-
     try:
-        player.play()
-
-        while player.is_playing():
-            dt = display.wait_for_frame()
-            t = player.get_position()
-
-            # Update visemes
-            shape = viseme_controller.update(t, dt)
-            head.set_mouth(shape.mouth_openness, shape.mouth_width, shape.lip_pucker)
-
-            # Update head animation
-            head.update(dt)
-
-            # Render
-            sdf = head.get_sdf()
-            if wireframe:
-                frame = raymarcher.render_frame_wireframe(
-                    sdf,
-                    edge_char=edge_char,
-                    normal_threshold=edge_threshold,
-                    edge_thickness=edge_thickness,
-                )
-            else:
-                frame = raymarcher.render_frame(sdf)
-
-            status = f"Speaking... {t:.1f}s / {result.duration:.1f}s"
-            display.render_frame(frame, status_text=status)
-
+        await _play_audio_with_lipsync(
+            result.audio_path,
+            head,
+            raymarcher,
+            display,
+            color_scheme=color_scheme,
+            wireframe=wireframe,
+            edge_char=edge_char,
+            edge_threshold=edge_threshold,
+            edge_thickness=edge_thickness,
+            status_prefix=f"Speaking ({tts_backend})",
+            use_emojis=use_emojis,
+        )
     finally:
         display.show_cursor()
-        player.stop()
+        tts.cleanup()
+
+
+async def run_speak_audio_mode(
+    audio_file: str,
+    character: str = "default",
+    color_scheme: str = "default",
+    expression: str | None = None,
+    quality: str = "medium",
+    wireframe: bool = False,
+    edge_char: str = "#",
+    edge_threshold: float = 0.5,
+    edge_thickness: int = 1,
+    lighting: str = "default",
+    ramp: str = "standard",
+    cel_shading: bool = False,
+    cel_bands: int = 3,
+    use_opencl: bool = False,
+    opencl_device_index: int | None = None,
+    use_emojis: bool = False,
+):
+    """Play any WAV/MP3/OGG audio file with real-time waveform lip sync."""
+    path = Path(audio_file)
+    if not path.exists():
+        print(f"Error: audio file not found: {path}", file=sys.stderr)
+        return
+
+    display = Display(target_fps=24.0)
+    terminal_width, terminal_height = display.get_size()
+    width, height = calculate_optimal_resolution(
+        terminal_width, terminal_height, max_width=96, max_height=48
+    )
+
+    head, raymarcher = create_head_renderer(
+        width,
+        height,
+        character,
+        quality,
+        ramp=ramp,
+        lighting=lighting,
+        cel_shading=cel_shading,
+        cel_bands=cel_bands,
+        use_opencl=use_opencl,
+        opencl_device_index=opencl_device_index,
+    )
+    if expression:
+        head.set_expression(expression)
+    display.set_color_scheme(color_scheme)
+
+    display.clear()
+    display.hide_cursor()
+    try:
+        await _play_audio_with_lipsync(
+            path,
+            head,
+            raymarcher,
+            display,
+            color_scheme=color_scheme,
+            wireframe=wireframe,
+            edge_char=edge_char,
+            edge_threshold=edge_threshold,
+            edge_thickness=edge_thickness,
+            status_prefix=f"Playing {path.name}",
+            use_emojis=use_emojis,
+        )
+    finally:
+        display.show_cursor()
+
+
+async def run_stdin_mode(
+    character: str = "default",
+    color_scheme: str = "default",
+    voice: str | None = None,
+    expression: str | None = None,
+    quality: str = "medium",
+    lighting: str = "default",
+    ramp: str = "standard",
+    cel_shading: bool = False,
+    cel_bands: int = 3,
+    tts_backend: str = "edge",
+    tts_url: str | None = None,
+    tts_model: str | None = None,
+    tts_api_key: str | None = None,
+):
+    """
+    Read lines from stdin (plain text or JSON `{"text": "...", "expression": "..."}`)
+    and speak each line live with lip sync.
+    """
+    import json
+
+    display = Display(target_fps=24.0)
+    terminal_width, terminal_height = display.get_size()
+    width, height = calculate_optimal_resolution(
+        terminal_width, terminal_height, max_width=96, max_height=48
+    )
+
+    head, raymarcher = create_head_renderer(
+        width,
+        height,
+        character,
+        quality,
+        ramp=ramp,
+        lighting=lighting,
+        cel_shading=cel_shading,
+        cel_bands=cel_bands,
+    )
+    if expression:
+        head.set_expression(expression)
+    display.set_color_scheme(color_scheme)
+
+    if voice is None and tts_backend == "edge":
+        voice = head.default_voice
+
+    tts = create_tts_engine(
+        backend=tts_backend,
+        voice=voice,
+        url=tts_url,
+        model=tts_model,
+        api_key=tts_api_key,
+    )
+
+    display.clear()
+    display.hide_cursor()
+    try:
+        for raw_line in sys.stdin:
+            line = raw_line.strip()
+            if not line:
+                continue
+            text = line
+            if line.startswith("{"):
+                try:
+                    obj = json.loads(line)
+                    text = str(obj.get("text", "")).strip()
+                    if obj.get("expression"):
+                        head.set_expression(str(obj["expression"]))
+                    if obj.get("character"):
+                        head = CharacterHead(character_name=str(obj["character"]))
+                except Exception:
+                    pass
+            if not text:
+                continue
+
+            result = await tts.synthesize(text)
+            await _play_audio_with_lipsync(
+                result.audio_path,
+                head,
+                raymarcher,
+                display,
+                color_scheme=color_scheme,
+                status_prefix=text[:36],
+            )
+    finally:
+        display.show_cursor()
         tts.cleanup()
 
 
@@ -622,54 +878,53 @@ async def run_tutor_mode(
     color_scheme: str = "default",
     voice: str | None = None,
     expression: str | None = None,
-    quality: str = "high",
+    quality: str = "medium",
     wireframe: bool = False,
     edge_char: str = "#",
     edge_threshold: float = 0.5,
     edge_thickness: int = 1,
     lighting: str = "default",
+    ramp: str = "standard",
+    cel_shading: bool = False,
+    cel_bands: int = 3,
     use_opencl: bool = False,
-    opencl_device_index: Optional[int] = None,
+    opencl_device_index: int | None = None,
+    tts_backend: str = "edge",
+    tts_url: str | None = None,
+    tts_model: str | None = None,
+    tts_api_key: str | None = None,
 ):
     """
-    Run tutor mode - read and explain a text/markdown file.
-
-    Args:
-        file_path: Path to file to read
-        character: Character preset
-        color_scheme: Color scheme
-        voice: Voice to use (None = use character's default voice)
-        expression: Initial expression
-        quality: Rendering quality
-        wireframe: Enable wireframe/edge-only rendering
-        edge_char: Character to use for wireframe edges
-        edge_threshold: Edge detection sensitivity (0-2)
-        edge_thickness: Edge thickness in pixels
-        lighting: Lighting preset name
+    Run tutor mode - read and explain a text/markdown file with waveform lip sync.
     """
-    display = Display(target_fps=30.0)
+    display = Display(target_fps=24.0)
     terminal_width, terminal_height = display.get_size()
-
-    # Calculate optimal resolution based on terminal size
-    width, height = calculate_optimal_resolution(terminal_width, terminal_height)
-
-    head, raymarcher = create_head_renderer(
-        width, height, character, quality, lighting=lighting,
-        use_opencl=use_opencl, opencl_device_index=opencl_device_index
+    width, height = calculate_optimal_resolution(
+        terminal_width, terminal_height, max_width=96, max_height=48
     )
 
-    # Set initial expression if specified
+    head, raymarcher = create_head_renderer(
+        width,
+        height,
+        character,
+        quality,
+        ramp=ramp,
+        lighting=lighting,
+        cel_shading=cel_shading,
+        cel_bands=cel_bands,
+        use_opencl=use_opencl,
+        opencl_device_index=opencl_device_index,
+    )
+
     if expression:
         head.set_expression(expression)
 
     display.set_color_scheme(color_scheme)
 
-    # Use character's default voice if not specified
-    if voice is None:
+    if voice is None and tts_backend == "edge":
         voice = head.default_voice
         print(f"Using default voice for {character}: {voice}")
 
-    # Load content
     tutor = TextTutor()
     segments = tutor.load_file(Path(file_path))
 
@@ -678,11 +933,13 @@ async def run_tutor_mode(
     print("Starting in 2 seconds...")
     await asyncio.sleep(2)
 
-    # Initialize TTS and audio
-    tts = EdgeTTSEngine(voice=voice)
-    player = AudioPlayer()
-    lipsync = LipSyncGenerator()
-    viseme_controller = VisemeController()
+    tts = create_tts_engine(
+        backend=tts_backend,
+        voice=voice,
+        url=tts_url,
+        model=tts_model,
+        api_key=tts_api_key,
+    )
 
     display.clear()
     display.hide_cursor()
@@ -690,48 +947,21 @@ async def run_tutor_mode(
     try:
         for idx, segment in enumerate(segments):
             progress_current, progress_total = idx + 1, len(segments)
+            result = await tts.synthesize(segment.text)
+            text_preview = segment.text[:40] + "..." if len(segment.text) > 40 else segment.text
+            await _play_audio_with_lipsync(
+                result.audio_path,
+                head,
+                raymarcher,
+                display,
+                color_scheme=color_scheme,
+                wireframe=wireframe,
+                edge_char=edge_char,
+                edge_threshold=edge_threshold,
+                edge_thickness=edge_thickness,
+                status_prefix=f"[{progress_current}/{progress_total}] {text_preview}",
+            )
 
-            # Synthesize segment
-            result, word_timings = await tts.synthesize_with_timestamps(segment.text)
-
-            # Generate lip sync
-            cues = lipsync.generate_from_word_timings(word_timings)
-            viseme_controller.load_cues(cues)
-            viseme_controller.reset()
-
-            # Play segment
-            player.load_file(result.audio_path)
-            player.play()
-
-            while player.is_playing():
-                dt = display.wait_for_frame()
-                t = player.get_position()
-
-                # Update animation
-                shape = viseme_controller.update(t, dt)
-                head.set_mouth(shape.mouth_openness, shape.mouth_width, shape.lip_pucker)
-                head.update(dt)
-
-                # Render
-                sdf = head.get_sdf()
-                if wireframe:
-                    frame = raymarcher.render_frame_wireframe(
-                        sdf,
-                        edge_char=edge_char,
-                        normal_threshold=edge_threshold,
-                        edge_thickness=edge_thickness,
-                    )
-                else:
-                    frame = raymarcher.render_frame(sdf)
-
-                # Truncate current text for status
-                text_preview = segment.text[:40] + "..." if len(segment.text) > 40 else segment.text
-                status = f"[{progress_current}/{progress_total}] {text_preview}"
-                display.render_frame(frame, status_text=status)
-
-            player.stop()
-
-            # Pause between segments
             if segment.pause_after > 0:
                 await asyncio.sleep(segment.pause_after)
 
@@ -739,7 +969,6 @@ async def run_tutor_mode(
 
     finally:
         display.show_cursor()
-        player.stop()
         tts.cleanup()
 
 
@@ -751,15 +980,22 @@ def run_static_mode(
     ramp: str = "standard",
     use_emojis: bool = False,
     use_edges: bool = True,
-    edge_boost: float = 0.8,
+    edge_boost: float = 0.6,
     lighting: str = "default",
+    cel_shading: bool = False,
+    cel_bands: int = 3,
+    wireframe: bool = False,
+    edge_char: str = "#",
+    edge_threshold: float = 0.5,
+    edge_thickness: int = 1,
     use_opencl: bool = False,
-    opencl_device_index: Optional[int] = None,
+    opencl_device_index: int | None = None,
 ):
     """
     Render a single static frame with feature-based coloring.
     """
     from blessed import Terminal
+
     from .terminal.colors import PRESET_SCHEMES
 
     # Get terminal size and calculate optimal resolution
@@ -768,26 +1004,35 @@ def run_static_mode(
     terminal_height = term.height or 40
     width, height = calculate_optimal_resolution(terminal_width, terminal_height)
 
-    head, raymarcher = create_head_renderer(width, height, character, quality, ramp, lighting)
-    color_scheme = PRESET_SCHEMES[color_scheme_name]
+    head, raymarcher = create_head_renderer(
+        width,
+        height,
+        character,
+        quality,
+        ramp=ramp,
+        lighting=lighting,
+        cel_shading=cel_shading,
+        cel_bands=cel_bands,
+        use_opencl=use_opencl,
+        opencl_device_index=opencl_device_index,
+    )
+    color_scheme = PRESET_SCHEMES.get(color_scheme_name, PRESET_SCHEMES["default"])
 
-    # Set initial expression if specified
+    # Set initial expression immediately for static render
     if expression:
-        head.set_expression(expression)
-        # Let expression transition complete for static render
-        import time
+        head.set_expression(expression, duration=0.0)
+        head.update(0.01)
 
-        time.sleep(0.1)
-        head.update(0.1)
-
-    # Use feature-based rendering for colored facial features
-    sdf_with_features = head.get_sdf_with_features()
-    frame = raymarcher.render_frame_with_features(
-        sdf_with_features,
-        color_scheme,
+    frame = raymarcher.render_head(
+        head,
+        color_scheme=None if wireframe else color_scheme,
         use_emojis=use_emojis,
         use_edges=use_edges,
         edge_boost=edge_boost,
+        wireframe=wireframe,
+        edge_char=edge_char,
+        edge_threshold=edge_threshold,
+        edge_thickness=edge_thickness,
     )
     print(frame)
 
@@ -803,7 +1048,7 @@ async def run_chat_mode(
     voice: str | None = None,
     lighting: str = "default",
     use_opencl: bool = False,
-    opencl_device_index: Optional[int] = None,
+    opencl_device_index: int | None = None,
 ):
     """
     Run interactive chat mode with LLM.
@@ -912,29 +1157,23 @@ async def run_chat_mode(
 
     def render_frame_with_chat():
         """Render head with chat UI overlay."""
-        # Update head animation
         head.update(1.0 / fps)
 
-        # Render head
-        sdf = head.get_sdf()
-        frame = raymarcher.render_frame(sdf)
-
-        # Add chat UI at bottom
+        frame = raymarcher.render_head(head)
         lines = frame.split("\n")
 
         # Add separator
-        lines.append("-" * render_width)
+        lines.append("-" * width)
 
         # Add recent conversation (last few messages)
         recent_messages = conversation_log[-3:]
         for msg in recent_messages:
-            # Truncate long messages
-            if len(msg) > render_width:
-                msg = msg[: render_width - 3] + "..."
+            if len(msg) > width:
+                msg = msg[: width - 3] + "..."
             lines.append(msg)
 
         # Pad to full height
-        while len(lines) < render_height + chat_ui_lines:
+        while len(lines) < height + chat_ui_lines:
             lines.append("")
 
         return "\n".join(lines)
@@ -992,7 +1231,7 @@ async def run_chat_mode(
                             print(token, end="", flush=True)
 
                         # Update expression dynamically
-                        if expression != head.current_expression_name:
+                        if expression != head.get_current_expression():
                             head.set_expression(expression)
 
                         # Queue audio chunk for playback
@@ -1005,36 +1244,35 @@ async def run_chat_mode(
                     if audio_queue and audio_player and viseme_controller:
                         for chunk in audio_queue:
                             # Load and play audio
-                            audio_player.load(chunk.audio_file)
+                            audio_player.load_file(Path(chunk.audio_file))
                             audio_player.play()
 
                             # Generate viseme cues from word timings
                             if chunk.word_timings:
-                                from .audio import LipSyncGenerator
-
                                 lipsync_gen = LipSyncGenerator()
-                                viseme_cues = lipsync_gen.generate_from_words(
-                                    chunk.text, chunk.word_timings
+                                viseme_cues = lipsync_gen.generate_from_word_timings(
+                                    chunk.word_timings
                                 )
-                                viseme_controller.set_cues(viseme_cues)
+                                viseme_controller.load_cues(viseme_cues)
+                                viseme_controller.reset()
 
                                 # Animate while audio plays
+                                frame_dt = 1.0 / fps
                                 while audio_player.is_playing():
-                                    # Update viseme based on playback position
                                     position = audio_player.get_position()
-                                    mouth_params = viseme_controller.update(position)
-                                    head.state.mouth_openness = mouth_params["openness"]
-                                    head.state.mouth_width = mouth_params["width"]
-                                    head.state.lip_pucker = mouth_params["pucker"]
+                                    shape = viseme_controller.update(position, frame_dt)
+                                    head.set_mouth(
+                                        shape.mouth_openness,
+                                        shape.mouth_width,
+                                        shape.lip_pucker,
+                                    )
 
-                                    # Render frame with lip sync
-                                    head.update(1.0 / fps)
-                                    sdf = head.get_sdf()
-                                    frame = raymarcher.render_frame(sdf)
+                                    head.update(frame_dt)
+                                    frame = raymarcher.render_head(head)
                                     display.clear()
                                     print(frame)
 
-                                    await asyncio.sleep(1.0 / fps)
+                                    await asyncio.sleep(frame_dt)
 
                             audio_player.stop()
 
@@ -1045,7 +1283,7 @@ async def run_chat_mode(
                         print(token, end="", flush=True)
 
                         # Update expression dynamically
-                        if expression != head.current_expression_name:
+                        if expression != head.get_current_expression():
                             head.set_expression(expression)
 
                     print()  # New line after response
@@ -1090,20 +1328,68 @@ Examples:
   liquid-ascii --rainbow horizontal     # Rainbow colors
   liquid-ascii --scheme neon            # Use neon color scheme
 
-Characters: default, round, tall, wide, robot, cute, alien, cat, dog, baby, elder, skull
+Characters: default, round, tall, wide, robot, cute, alien, cat, dog, baby, elder, skull, monster, cyclops, fish, square
 Color schemes: default, pale, dark, robot, alien, ghost, sunset, ocean, neon, monochrome
 Rainbow modes: horizontal, vertical, radial, diagonal, wave, time
         """,
     )
 
-    parser.add_argument("--speak", "-s", type=str, help="Text to speak")
+    parser.add_argument("--speak", "-s", type=str, help="Text to speak with lip sync")
+    parser.add_argument(
+        "--speak-audio",
+        type=str,
+        metavar="FILE",
+        help="Play any WAV/MP3/OGG audio file with real-time waveform lip sync",
+    )
+    parser.add_argument(
+        "--stdin",
+        action="store_true",
+        help="Read text (or JSON lines with text/expression/character) from stdin and speak live",
+    )
+    parser.add_argument(
+        "--serve",
+        action="store_true",
+        help="Start HTTP/WebSocket TTS & WebGL lip-sync server (serves webgl/ + /api/speak + /ws)",
+    )
+    parser.add_argument("--host", type=str, default="127.0.0.1", help="Server bind host (default: 127.0.0.1)")
+    parser.add_argument("--port", type=int, default=8765, help="Server bind port (default: 8765)")
+    parser.add_argument(
+        "--play-locally",
+        action="store_true",
+        help="In --serve mode, also play synthesized audio on host speakers",
+    )
+    parser.add_argument(
+        "--tts-backend",
+        type=str,
+        choices=["edge", "openai", "elevenlabs", "espeak", "piper"],
+        default="edge",
+        help="TTS engine: edge (default), openai (OpenAI/Kokoro/compatible), elevenlabs, espeak (local), piper (local)",
+    )
+    parser.add_argument(
+        "--tts-url",
+        type=str,
+        default=None,
+        help="Custom base URL for OpenAI-compatible TTS server (e.g., http://localhost:8880/v1)",
+    )
+    parser.add_argument(
+        "--tts-model",
+        type=str,
+        default=None,
+        help="TTS model name (e.g., tts-1, kokoro, eleven_multilingual_v2, or /path/to/piper.onnx)",
+    )
+    parser.add_argument(
+        "--tts-api-key",
+        type=str,
+        default=None,
+        help="API key override for OpenAI / ElevenLabs TTS",
+    )
     parser.add_argument("--tutor", "-t", type=str, help="Path to text/markdown file to read aloud")
     parser.add_argument(
         "--character",
         "-c",
         type=str,
         default="default",
-        help="Character preset (default, round, tall, wide, robot, cute, alien, cat, dog, baby, elder, skull)",
+        help="Character preset (default, round, tall, wide, robot, cute, alien, cat, dog, baby, elder, skull, monster, cyclops, fish, square)",
     )
     parser.add_argument(
         "--expression",
@@ -1197,6 +1483,18 @@ Rainbow modes: horizontal, vertical, radial, diagonal, wave, time
         help="Enable interactive keyboard controls (arrow keys, expressions, etc.)",
     )
     parser.add_argument("--static", action="store_true", help="Render single static frame")
+    parser.add_argument(
+        "--animate",
+        type=str,
+        choices=["idle", "expressions", "talk", "morph"],
+        default="idle",
+        help="Animation mode for demo playback: idle (3D sway/blink), expressions (cycle emotions), talk (lip-sync showcase), morph (liquid-morph between characters)",
+    )
+    parser.add_argument(
+        "--morph",
+        action="store_true",
+        help="Shortcut for --animate morph (liquid-morph between 3D characters)",
+    )
     parser.add_argument("--list-voices", action="store_true", help="List available TTS voices")
     parser.add_argument("--list-schemes", action="store_true", help="List available color schemes")
     parser.add_argument(
@@ -1511,8 +1809,51 @@ Rainbow modes: horizontal, vertical, radial, diagonal, wave, time
             print(f"Error loading preset: {e}", file=sys.stderr)
             return
 
-    # 3. Override config with CLI arguments (CLI args have highest priority)
-    # This happens implicitly - we use args values below
+    # 3. Apply loaded config/preset values as defaults when CLI flags were not explicitly passed
+    argv_flags = set(sys.argv[1:])
+
+    def _flag_passed(*flags: str) -> bool:
+        return any(f in argv_flags or any(a.startswith(f"{f}=") for a in argv_flags) for f in flags)
+
+    if not _flag_passed("--character", "-c") and config.character.character:
+        args.character = config.character.character
+    if not _flag_passed("--expression", "-e") and config.character.expression:
+        args.expression = config.character.expression
+    if not _flag_passed("--voice", "-v") and config.character.voice:
+        args.voice = config.character.voice
+    if not _flag_passed("--quality", "-q") and config.render.quality:
+        args.quality = config.render.quality
+    if not _flag_passed("--fps") and config.render.fps:
+        args.fps = config.render.fps
+    if not _flag_passed("--scheme") and config.render.color_scheme:
+        args.scheme = config.render.color_scheme
+    if not _flag_passed("--rainbow", "-r") and config.render.rainbow_mode:
+        args.rainbow = config.render.rainbow_mode
+    if not _flag_passed("--llm-backend") and config.chat.llm_backend:
+        args.llm_backend = config.chat.llm_backend
+    if not _flag_passed("--llm-model") and config.chat.llm_model:
+        args.llm_model = config.chat.llm_model
+    if not _flag_passed("--chat-voice") and config.chat.enable_voice:
+        args.chat_voice = config.chat.enable_voice
+    if not _flag_passed("--particles") and config.effects.particles:
+        args.particles = True
+        args.max_particles = config.effects.max_particles
+    if not _flag_passed("--trails") and config.effects.trails:
+        args.trails = True
+        args.trail_length = config.effects.trail_length
+    if not _flag_passed("--glitch") and config.effects.glitch:
+        args.glitch = True
+        args.glitch_intensity = config.effects.glitch_intensity
+    if not _flag_passed("--scanlines") and config.effects.scanlines:
+        args.scanlines = True
+        args.scanline_intensity = config.effects.scanline_intensity
+    if not _flag_passed("--matrix-rain") and config.effects.matrix_rain:
+        args.matrix_rain = True
+        args.matrix_density = config.effects.matrix_density
+    if not _flag_passed("--depth-of-field") and config.effects.depth_of_field:
+        args.depth_of_field = True
+        args.dof_focus = config.effects.dof_focus
+        args.dof_strength = config.effects.dof_strength
 
     # 4. Handle save preset (if requested, save and exit)
     if args.save_preset:
@@ -1560,13 +1901,7 @@ Rainbow modes: horizontal, vertical, radial, diagonal, wave, time
 
     # Handle modes
     if args.static:
-        # UTF-8 is ON by default, can be disabled with --no-utf8
-        if args.no_utf8:
-            ramp = args.ramp  # Use specified ramp or default "standard"
-        else:
-            ramp = "unicode" if args.ramp == "standard" else args.ramp
-
-        # Edges are ON by default, can be disabled with --no-edges
+        ramp = args.ramp if args.no_utf8 else ("standard" if args.ramp == "standard" else args.ramp)
         use_edges = not args.no_edges
 
         run_static_mode(
@@ -1578,6 +1913,13 @@ Rainbow modes: horizontal, vertical, radial, diagonal, wave, time
             use_emojis=args.emojis,
             use_edges=use_edges,
             edge_boost=args.edge_intensity,
+            lighting=args.lighting,
+            cel_shading=args.cel_shading,
+            cel_bands=args.cel_bands,
+            wireframe=args.wireframe,
+            edge_char=args.edge_char,
+            edge_threshold=args.edge_threshold,
+            edge_thickness=args.edge_thickness,
             use_opencl=args.opencl,
             opencl_device_index=args.opencl_device,
         )
@@ -1597,6 +1939,62 @@ Rainbow modes: horizontal, vertical, radial, diagonal, wave, time
                 opencl_device_index=args.opencl_device,
             )
         )
+    elif args.serve:
+        from .server import run_avatar_server
+
+        asyncio.run(
+            run_avatar_server(
+                host=args.host,
+                port=args.port,
+                character=args.character,
+                expression=args.expression or "neutral",
+                tts_backend=args.tts_backend,
+                tts_voice=args.voice,
+                tts_url=args.tts_url,
+                tts_model=args.tts_model,
+                tts_api_key=args.tts_api_key,
+                play_locally=args.play_locally,
+            )
+        )
+    elif args.speak_audio:
+        asyncio.run(
+            run_speak_audio_mode(
+                args.speak_audio,
+                character=args.character,
+                color_scheme=args.scheme,
+                expression=args.expression,
+                quality=args.quality,
+                wireframe=args.wireframe,
+                edge_char=args.edge_char,
+                edge_threshold=args.edge_threshold,
+                edge_thickness=args.edge_thickness,
+                lighting=args.lighting,
+                ramp=args.ramp,
+                cel_shading=args.cel_shading,
+                cel_bands=args.cel_bands,
+                use_opencl=args.opencl,
+                opencl_device_index=args.opencl_device,
+                use_emojis=args.emojis,
+            )
+        )
+    elif args.stdin:
+        asyncio.run(
+            run_stdin_mode(
+                character=args.character,
+                color_scheme=args.scheme,
+                voice=args.voice,
+                expression=args.expression,
+                quality=args.quality,
+                lighting=args.lighting,
+                ramp=args.ramp,
+                cel_shading=args.cel_shading,
+                cel_bands=args.cel_bands,
+                tts_backend=args.tts_backend,
+                tts_url=args.tts_url,
+                tts_model=args.tts_model,
+                tts_api_key=args.tts_api_key,
+            )
+        )
     elif args.speak:
         asyncio.run(
             run_speak_mode(
@@ -1611,8 +2009,16 @@ Rainbow modes: horizontal, vertical, radial, diagonal, wave, time
                 edge_threshold=args.edge_threshold,
                 edge_thickness=args.edge_thickness,
                 lighting=args.lighting,
+                ramp=args.ramp,
+                cel_shading=args.cel_shading,
+                cel_bands=args.cel_bands,
                 use_opencl=args.opencl,
                 opencl_device_index=args.opencl_device,
+                tts_backend=args.tts_backend,
+                tts_url=args.tts_url,
+                tts_model=args.tts_model,
+                tts_api_key=args.tts_api_key,
+                use_emojis=args.emojis,
             )
         )
     elif args.tutor:
@@ -1629,8 +2035,15 @@ Rainbow modes: horizontal, vertical, radial, diagonal, wave, time
                 edge_threshold=args.edge_threshold,
                 edge_thickness=args.edge_thickness,
                 lighting=args.lighting,
+                ramp=args.ramp,
+                cel_shading=args.cel_shading,
+                cel_bands=args.cel_bands,
                 use_opencl=args.opencl,
                 opencl_device_index=args.opencl_device,
+                tts_backend=args.tts_backend,
+                tts_url=args.tts_url,
+                tts_model=args.tts_model,
+                tts_api_key=args.tts_api_key,
             )
         )
     else:
@@ -1642,6 +2055,7 @@ Rainbow modes: horizontal, vertical, radial, diagonal, wave, time
         width, height = calculate_optimal_resolution(terminal_width, terminal_height)
         compositor = setup_effects_from_args(args, width, height)
 
+        animate_mode = "morph" if args.morph else args.animate
         run_demo_mode(
             character=args.character,
             color_scheme=args.scheme,
@@ -1657,8 +2071,13 @@ Rainbow modes: horizontal, vertical, radial, diagonal, wave, time
             edge_threshold=args.edge_threshold,
             edge_thickness=args.edge_thickness,
             lighting=args.lighting,
+            ramp=args.ramp,
+            cel_shading=args.cel_shading,
+            cel_bands=args.cel_bands,
             use_opencl=args.opencl,
             opencl_device_index=args.opencl_device,
+            animate_mode=animate_mode,
+            use_emojis=args.emojis,
         )
 
 

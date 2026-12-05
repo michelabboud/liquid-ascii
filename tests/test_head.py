@@ -439,13 +439,17 @@ class TestCharacterVoices:
             assert "Neural" in voice
 
     def test_get_all_character_voices(self):
-        """get_all_character_voices returns complete mapping."""
+        """get_all_character_voices returns complete mapping for all 16 characters."""
         voices = CharacterHead.get_all_character_voices()
         assert isinstance(voices, dict)
-        assert len(voices) == 12
+        assert len(voices) == 16
         assert "default" in voices
         assert "robot" in voices
         assert "skull" in voices
+        assert "monster" in voices
+        assert "cyclops" in voices
+        assert "fish" in voices
+        assert "square" in voices
 
     def test_character_voices_unique(self):
         """Different characters have distinct voice personalities."""

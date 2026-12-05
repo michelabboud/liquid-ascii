@@ -2,6 +2,8 @@
 Camera system for 3D to 2D projection.
 
 Handles view transformation and ray generation for raymarching.
+Uses a right-handed coordinate system where the face looks toward +Z
+and the default camera sits on the +Z axis looking toward the origin.
 """
 
 import numpy as np
@@ -18,76 +20,84 @@ class Camera:
 
     def __init__(
         self,
-        position: Vec3 = (0, 0, -3),
+        position: Vec3 = (0, 0, 3.5),
         target: Vec3 = (0, 0, 0),
         up: Vec3 = (0, 1, 0),
-        fov: float = 60.0,
-        aspect_ratio: float = 2.0,  # Terminal chars are ~2x taller than wide
+        fov: float = 48.0,
+        aspect_ratio: float | None = None,
+        char_aspect: float = 0.5,  # Terminal chars are ~2x taller than wide (width/height = 0.5)
     ):
         """
         Initialize camera.
 
         Args:
-            position: Camera position in world space
+            position: Camera position in world space (default: front of face on +Z)
             target: Point the camera is looking at
             up: Up direction vector
-            fov: Field of view in degrees
-            aspect_ratio: Width/height ratio (accounting for terminal char shape)
+            fov: Vertical field of view in degrees
+            aspect_ratio: Explicit horizontal/vertical projection scale. If None,
+                computed dynamically from (width / height) * char_aspect in get_rays_batch().
+            char_aspect: Physical width-to-height ratio of one terminal character cell (~0.5)
         """
-        self.position = _to_array(position)
-        self.target = _to_array(target)
-        self.up = _to_array(up)
+        self.position = _to_array(position).astype(np.float64)
+        self.target = _to_array(target).astype(np.float64)
+        self.up = _to_array(up).astype(np.float64)
         self.fov = fov
         self.aspect_ratio = aspect_ratio
+        self.char_aspect = char_aspect
 
         self._update_basis()
 
     def _update_basis(self):
-        """Compute camera basis vectors."""
-        # Forward direction (camera looks along -Z in camera space)
+        """Compute orthonormal camera basis vectors."""
+        # Forward direction from camera toward target
         self.forward = normalize(self.target - self.position)
 
         # Right vector (perpendicular to forward and up)
-        self.right = normalize(np.cross(self.forward, self.up))
+        right = np.cross(self.forward, self.up)
+        if np.linalg.norm(right) < 1e-8:
+            # Fallback if looking straight up/down
+            right = np.cross(self.forward, np.array([0.0, 0.0, 1.0]))
+        self.right = normalize(right)
 
         # Recompute up to ensure orthogonality
-        self.true_up = np.cross(self.right, self.forward)
+        self.true_up = normalize(np.cross(self.right, self.forward))
 
         # FOV in radians
         self.fov_rad = np.radians(self.fov)
-        self.tan_half_fov = np.tan(self.fov_rad / 2)
+        self.tan_half_fov = float(np.tan(self.fov_rad / 2.0))
 
     def set_position(self, position: Vec3):
         """Update camera position."""
-        self.position = _to_array(position)
+        self.position = _to_array(position).astype(np.float64)
         self._update_basis()
 
     def set_target(self, target: Vec3):
         """Update camera target."""
-        self.target = _to_array(target)
+        self.target = _to_array(target).astype(np.float64)
         self._update_basis()
 
-    def orbit(self, angle_x: float, angle_y: float, radius: float = None):
+    def orbit(self, angle_x: float, angle_y: float, radius: float | None = None):
         """
         Orbit camera around target.
 
         Args:
-            angle_x: Horizontal angle (radians)
+            angle_x: Horizontal angle (radians, 0 = front +Z)
             angle_y: Vertical angle (radians)
             radius: Distance from target (None = keep current)
         """
         if radius is None:
-            radius = np.linalg.norm(self.position - self.target)
+            radius = float(np.linalg.norm(self.position - self.target))
 
         # Clamp vertical angle to avoid gimbal lock
-        angle_y = np.clip(angle_y, -np.pi / 2 + 0.01, np.pi / 2 - 0.01)
+        angle_y = float(np.clip(angle_y, -np.pi / 2 + 0.01, np.pi / 2 - 0.01))
 
-        # Spherical to Cartesian
+        # Spherical to Cartesian (angle_x=0 -> +Z)
         x = radius * np.cos(angle_y) * np.sin(angle_x)
         y = radius * np.sin(angle_y)
         z = radius * np.cos(angle_y) * np.cos(angle_x)
 
-        self.position = self.target + np.array([x, y, z])
+        self.position = self.target + np.array([x, y, z], dtype=np.float64)
         self._update_basis()
 
     def get_ray(self, u: float, v: float) -> tuple[np.ndarray, np.ndarray]:
@@ -101,18 +111,20 @@ class Camera:
         Returns:
             (origin, direction) tuple
         """
-        # Scale by FOV and aspect ratio
-        x = u * self.tan_half_fov * self.aspect_ratio
+        aspect = self.aspect_ratio if self.aspect_ratio is not None else 1.0
+        x = u * self.tan_half_fov * aspect
         y = v * self.tan_half_fov
 
-        # Compute ray direction in world space
         direction = normalize(self.forward + x * self.right + y * self.true_up)
-
         return self.position.copy(), direction
 
     def get_rays_batch(self, width: int, height: int) -> tuple[np.ndarray, np.ndarray]:
         """
         Generate rays for all pixels in a grid.
+
+        Automatically accounts for both grid aspect ratio (width/height) and
+        terminal character cell aspect ratio (~0.5) so spheres appear truly
+        round on any terminal size.
 
         Args:
             width: Screen width in characters
@@ -121,56 +133,44 @@ class Camera:
         Returns:
             (origins, directions) arrays of shape (height, width, 3)
         """
-        # Create normalized coordinate grids
-        u = np.linspace(-1, 1, width)
-        v = np.linspace(1, -1, height)  # Flip v for screen coordinates
+        if self.aspect_ratio is not None:
+            effective_aspect = self.aspect_ratio
+        else:
+            effective_aspect = (width / max(height, 1)) * self.char_aspect
+
+        # Normalized coordinate grids (-1..1), pixel-centered
+        u = np.linspace(-1.0, 1.0, width)
+        v = np.linspace(1.0, -1.0, height)  # Top of screen is +Y
         uu, vv = np.meshgrid(u, v)
 
-        # Scale by FOV and aspect ratio
-        xx = uu * self.tan_half_fov * self.aspect_ratio
+        xx = uu * self.tan_half_fov * effective_aspect
         yy = vv * self.tan_half_fov
 
-        # Build direction vectors
-        directions = np.zeros((height, width, 3))
-        directions[:, :, 0] = self.forward[0] + xx * self.right[0] + yy * self.true_up[0]
-        directions[:, :, 1] = self.forward[1] + xx * self.right[1] + yy * self.true_up[1]
-        directions[:, :, 2] = self.forward[2] + xx * self.right[2] + yy * self.true_up[2]
+        directions = (
+            self.forward[None, None, :]
+            + xx[:, :, None] * self.right[None, None, :]
+            + yy[:, :, None] * self.true_up[None, None, :]
+        )
 
-        # Normalize directions
-        lengths = np.sqrt(np.sum(directions**2, axis=2, keepdims=True))
-        directions = directions / lengths
+        lengths = np.sqrt(np.sum(directions * directions, axis=2, keepdims=True))
+        directions = directions / np.maximum(lengths, 1e-10)
 
-        # Origins are all the same (camera position)
         origins = np.broadcast_to(self.position, (height, width, 3)).copy()
-
         return origins, directions
 
 
 def project_point(
-    point: Vec3, camera_pos: Vec3 = (0, 0, -3), k1: float = 30, k2: float = 5
+    point: Vec3, camera_pos: Vec3 = (0, 0, 3.5), k1: float = 30, k2: float = 5
 ) -> tuple[float, float]:
-    """
-    Simple perspective projection (donut.c style).
-
-    Args:
-        point: 3D point to project
-        camera_pos: Camera position
-        k1: Field of view scale
-        k2: Viewer distance factor
-
-    Returns:
-        (x', y') screen coordinates
-    """
+    """Simple perspective projection (donut.c style)."""
     point = _to_array(point)
     camera_pos = _to_array(camera_pos)
 
-    # Relative position
     p = point - camera_pos
     z = p[2] if p[2] != 0 else 0.001
 
-    # Perspective division
-    ooz = 1 / (k2 + z)  # "one over z"
-    xp = k1 * p[0] * ooz
-    yp = k1 * p[1] * ooz
+    ooz = 1.0 / (k2 + abs(z))
+    xp = float(k1 * p[0] * ooz)
+    yp = float(k1 * p[1] * ooz)
 
     return xp, yp

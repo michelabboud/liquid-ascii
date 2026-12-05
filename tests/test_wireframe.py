@@ -16,7 +16,7 @@ class TestWireframeRendering:
     def setup_method(self):
         """Set up test fixtures."""
         self.head = CharacterHead(character_name="default")
-        self.camera = Camera(position=(0, 0, -3.5), target=(0, 0, 0))
+        self.camera = Camera(position=(0, 0, 3.8), target=(0, 0, 0))
         self.shader = ASCIIShader()
         self.raymarcher = Raymarcher(
             width=40,

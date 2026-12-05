@@ -22,7 +22,7 @@ from src.renderer import ASCIIShader, Camera, Raymarcher
 
 def main():
     # Setup renderer
-    camera = Camera(position=(0, 0, -3.5), target=(0, 0, 0))
+    camera = Camera(position=(0, 0, 3.8), target=(0, 0, 0))
     shader = ASCIIShader(ramp="standard")
     raymarcher = Raymarcher(
         width=80,

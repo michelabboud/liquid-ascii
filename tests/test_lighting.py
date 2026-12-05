@@ -152,9 +152,9 @@ class TestLightingCalculations:
             assert 0.0 <= intensity <= 1.0
 
     def test_lighting_with_view_direction(self):
-        """Lighting with view direction should include specular."""
+        """Lighting with view direction (surface -> camera) should include specular."""
         normal = np.array([0, 0, 1])
-        view_dir = np.array([0, 0, -1])  # Looking toward surface
+        view_dir = np.array([0, 0, 1])  # Direction from surface toward +Z camera
 
         # With view direction (includes specular)
         intensity_with_spec = self.shader.compute_lighting(normal, view_dir)
@@ -164,13 +164,12 @@ class TestLightingCalculations:
 
         # Should be different if specular > 0
         if self.shader.specular > 0:
-            assert intensity_with_spec != intensity_no_spec
+            assert intensity_with_spec > intensity_no_spec
 
     def test_facing_light_brighter_than_away(self):
         """Surface facing light should be brighter than facing away."""
-        # Normal pointing toward light
-        normal_toward = np.array([0.5, 0.8, -0.6])  # Matching default light dir
-        normal_toward = normal_toward / np.linalg.norm(normal_toward)
+        # Normal pointing toward default light
+        normal_toward = self.shader.light_dir.copy()
 
         # Normal pointing away from light
         normal_away = -normal_toward
@@ -223,7 +222,7 @@ class TestLightingCalculations:
     def test_different_presets_give_different_results(self):
         """Different presets should produce different lighting."""
         normal = np.array([0, 0, 1])
-        view_dir = np.array([0, 0, -1])
+        view_dir = np.array([0, 0, 1])
 
         results = {}
         for preset_name in ["default", "dramatic", "soft", "metallic"]:
@@ -250,20 +249,20 @@ class TestLightDirection:
 
     def test_light_from_different_directions(self):
         """Lighting should change based on light direction."""
-        normal = np.array([0, 0, 1])  # Forward-facing
+        normal = np.array([0, 0, 1])  # Forward-facing (+Z)
 
         shader = ASCIIShader()
 
-        # Light from front
-        shader.set_light_direction((0, 0, -1))
+        # Light from front (+Z)
+        shader.set_light_direction((0, 0, 1))
         intensity_front = shader.compute_lighting(normal)
 
-        # Light from side
+        # Light from side (+X)
         shader.set_light_direction((1, 0, 0))
         intensity_side = shader.compute_lighting(normal)
 
-        # Should be different
-        assert intensity_front != intensity_side
+        # Front light should be brighter than side light
+        assert intensity_front > intensity_side
 
 
 if __name__ == "__main__":

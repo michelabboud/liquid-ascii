@@ -1,21 +1,21 @@
 # Development and Testing Dependencies
 
 # Testing Framework
-pytest>=9.1.1
-pytest-asyncio>=1.4.0
+pytest>=9.2.0
+pytest-asyncio>=1.5.0
 pytest-cov>=7.1.0
 pytest-mock>=3.17.0
 
 # Code Quality
-ruff>=0.16.6
-mypy>=2.3.1
+ruff>=0.17.6
+mypy>=2.4.1
 black>=26.10.1
 
 # Type Stubs
-types-setuptools>=84.2.0.20261122
+types-setuptools>=84.2.0.20261204
 
 # Coverage
-coverage[toml]>=7.17.5
+coverage[toml]>=7.18.0
 
 # Benchmarking
 pytest-benchmark>=5.3.1

@@ -131,24 +131,29 @@ class Display:
         self._init_terminal()
 
         lines = frame.split("\n")
+        has_ansi = "\033[" in frame
 
         # Build output with colors
         output = self._term.home
 
-        for row, line in enumerate(lines):
-            colored_line = ""
+        if has_ansi:
+            for line in lines:
+                output += line + self._term.clear_eol + "\n"
+        else:
+            for row, line in enumerate(lines):
+                colored_line = ""
 
-            for col, char in enumerate(line):
-                if self.color_mode != ColorMode.NONE and char.strip():
-                    # Get color
-                    color = self._get_color(col, row, len(line), len(lines), intensities)
-                    colored_line += rgb_to_ansi_escape(color.r, color.g, color.b, self.color_mode)
-                    colored_line += char
-                    colored_line += reset_color()
-                else:
-                    colored_line += char
+                for col, char in enumerate(line):
+                    if self.color_mode != ColorMode.NONE and char.strip():
+                        # Get color
+                        color = self._get_color(col, row, len(line), len(lines), intensities)
+                        colored_line += rgb_to_ansi_escape(color.r, color.g, color.b, self.color_mode)
+                        colored_line += char
+                        colored_line += reset_color()
+                    else:
+                        colored_line += char
 
-            output += colored_line + self._term.clear_eol + "\n"
+                output += colored_line + self._term.clear_eol + "\n"
 
         # Status line
         if status_text:
@@ -164,12 +169,12 @@ class Display:
         row: int,
         width: int,
         height: int,
-        intensities: list[list[float]] | None = None,
+        intensities=None,
     ) -> RGB:
         """Get color for a character position."""
         intensity = 1.0
-        if intensities and row < len(intensities) and col < len(intensities[row]):
-            intensity = intensities[row][col]
+        if intensities is not None and row < len(intensities) and col < len(intensities[row]):
+            intensity = float(intensities[row][col])
 
         if self.rainbow:
             return self.rainbow.get_color_for_char(col, row, width, height, intensity)
@@ -183,7 +188,7 @@ class Display:
         Returns:
             Actual delta time since last frame
         """
-        current_time = time.time()
+        current_time = time.monotonic()
 
         if self._last_frame_time > 0:
             elapsed = current_time - self._last_frame_time
@@ -191,7 +196,7 @@ class Display:
 
             if sleep_time > 0:
                 time.sleep(sleep_time)
-                current_time = time.time()
+                current_time = time.monotonic()
 
         dt = current_time - self._last_frame_time if self._last_frame_time > 0 else self._frame_time
         self._last_frame_time = current_time
@@ -213,17 +218,20 @@ class Display:
 
     def run_loop(
         self,
-        update_fn: Callable[[float], str],
+        update_fn: Callable[[float], str | tuple[str, object] | None],
         on_key: Callable[[str], bool] | None = None,
         show_fps: bool = True,
+        handle_keys: bool = True,
     ):
         """
         Run the main animation loop.
 
         Args:
             update_fn: Function called each frame, receives dt, returns frame string
+                or (frame_str, intensities) tuple, or None to stop.
             on_key: Optional key handler, returns False to quit
             show_fps: Show FPS in status line
+            handle_keys: Whether run_loop itself polls keyboard input
         """
         self._init_terminal()
 
@@ -235,30 +243,51 @@ class Display:
                 running = True
 
                 while running:
-                    # Check for input
-                    key = self._term.inkey(timeout=0)
-                    if key:
-                        if key.name == "KEY_ESCAPE" or key == "q":
-                            running = False
-                        elif on_key:
-                            running = on_key(str(key))
+                    # Check for input (skipped when interactive controller polls input itself)
+                    if handle_keys:
+                        key = self._term.inkey(timeout=0)
+                        if key:
+                            if key.name == "KEY_ESCAPE" or key == "q":
+                                running = False
+                            elif on_key:
+                                running = on_key(str(key))
 
                     # Update and render
                     dt = self.wait_for_frame()
-                    frame = update_fn(dt)
+                    result = update_fn(dt)
 
                     # Check if update function signaled to stop (by returning None)
-                    if frame is None:
+                    if result is None:
                         running = False
                         break
 
+                    if isinstance(result, tuple):
+                        if len(result) == 3:
+                            frame, intensities, extra_status = result
+                        else:
+                            frame, intensities = result
+                            extra_status = None
+                    else:
+                        frame, intensities, extra_status = result, None, None
+
                     status = None
                     if show_fps:
-                        status = f"FPS: {self.get_fps():.1f} | Press 'q' to quit"
+                        fps_part = f"FPS: {self.get_fps():.1f}"
+                        if extra_status:
+                            status = f"{fps_part} | {extra_status} | Press 'q' to quit"
+                        else:
+                            status = f"{fps_part} | Press 'q' to quit"
+                    elif extra_status:
+                        status = extra_status
 
-                    self.render_frame(frame, status_text=status)
+                    self.render_frame(frame, intensities=intensities, status_text=status)
 
         finally:
+            self.cleanup()
+
+    def cleanup(self):
+        """Restore terminal cursor and state."""
+        if self._term is not None:
             self.show_cursor()
             print()
 

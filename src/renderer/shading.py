@@ -38,11 +38,11 @@ RAMPS = {
 # Lighting presets for different visual styles
 LIGHTING_PRESETS = {
     "default": {
-        "ambient": 0.1,
-        "diffuse": 0.7,
-        "specular": 0.2,
-        "specular_power": 16.0,
-        "description": "Balanced lighting with moderate contrast",
+        "ambient": 0.12,
+        "diffuse": 0.72,
+        "specular": 0.25,
+        "specular_power": 18.0,
+        "description": "Balanced lighting with crisp facial shading",
     },
     "dramatic": {
         "ambient": 0.05,  # Very dark shadows
@@ -105,11 +105,11 @@ class ASCIIShader:
         self,
         ramp: str = "standard",
         custom_ramp: str | None = None,
-        light_direction: Vec3 = (0.5, 0.8, -0.6),
-        ambient: float = 0.1,
-        diffuse: float = 0.7,
-        specular: float = 0.2,
-        specular_power: float = 16.0,
+        light_direction: Vec3 = (0.45, 0.7, 0.85),
+        ambient: float = 0.12,
+        diffuse: float = 0.72,
+        specular: float = 0.25,
+        specular_power: float = 18.0,
         lighting_preset: str | None = None,
         cel_shading: bool = False,
         cel_bands: int = 3,
@@ -120,7 +120,7 @@ class ASCIIShader:
         Args:
             ramp: Name of predefined luminance ramp
             custom_ramp: Custom character ramp (overrides ramp param)
-            light_direction: Direction TO the light source
+            light_direction: Direction TO the light source (default: front-top-right, +Z)
             ambient: Ambient light intensity (0-1)
             diffuse: Diffuse light intensity (0-1)
             specular: Specular highlight intensity (0-1)
@@ -138,7 +138,7 @@ class ASCIIShader:
 
         self.light_dir = normalize(_to_array(light_direction))
         self.cel_shading = cel_shading
-        self.cel_bands = max(2, min(8, cel_bands))  # Clamp to 2-8 bands
+        self.cel_bands = max(2, min(8, cel_bands))
 
         # Apply lighting preset if specified (overrides individual parameters)
         if lighting_preset and lighting_preset in LIGHTING_PRESETS:
@@ -179,9 +179,7 @@ class ASCIIShader:
 
     def compute_lighting(self, normal: Vec3, view_dir: Vec3 | None = None) -> float:
         """
-        Compute lighting intensity at a surface point.
-
-        Uses Phong reflection model (ambient + diffuse + specular).
+        Compute lighting intensity at a surface point using Blinn-Phong.
 
         Args:
             normal: Surface normal (should be normalized)
@@ -196,16 +194,15 @@ class ASCIIShader:
         intensity = self.ambient
 
         # Diffuse component (Lambert)
-        n_dot_l = np.dot(normal, self.light_dir)
+        n_dot_l = float(np.dot(normal, self.light_dir))
         if n_dot_l > 0:
             intensity += self.diffuse * n_dot_l
 
             # Specular component (Blinn-Phong)
             if view_dir is not None and self.specular > 0:
-                view_dir = normalize(_to_array(view_dir))
-                # Half vector between light and view
-                half_vec = normalize(self.light_dir + view_dir)
-                n_dot_h = max(0, np.dot(normal, half_vec))
+                view_vec = normalize(_to_array(view_dir))
+                half_vec = normalize(self.light_dir + view_vec)
+                n_dot_h = max(0.0, float(np.dot(normal, half_vec)))
                 intensity += self.specular * (n_dot_h**self.specular_power)
 
         # Clamp intensity
@@ -215,7 +212,7 @@ class ASCIIShader:
         if self.cel_shading:
             intensity = self._posterize_intensity(intensity)
 
-        return intensity
+        return float(intensity)
 
     def compute_lighting_batch(
         self, normals: np.ndarray, view_dirs: np.ndarray | None = None
@@ -225,117 +222,63 @@ class ASCIIShader:
 
         Args:
             normals: Array of normals, shape (..., 3)
-            view_dirs: Array of view directions, shape (..., 3)
+            view_dirs: Array of view directions (surface -> camera), shape (..., 3)
 
         Returns:
             Array of intensities, shape (...)
         """
-        # Ambient
-        intensity = np.full(normals.shape[:-1], self.ambient)
+        intensity = np.full(normals.shape[:-1], self.ambient, dtype=np.float64)
 
-        # Diffuse
         n_dot_l = np.sum(normals * self.light_dir, axis=-1)
         diffuse_mask = n_dot_l > 0
         intensity = np.where(diffuse_mask, intensity + self.diffuse * n_dot_l, intensity)
 
-        # Specular
         if view_dirs is not None and self.specular > 0:
-            # Normalize view directions
-            view_lens = np.sqrt(np.sum(view_dirs**2, axis=-1, keepdims=True))
+            view_lens = np.sqrt(np.sum(view_dirs * view_dirs, axis=-1, keepdims=True))
             view_dirs_norm = view_dirs / np.maximum(view_lens, 1e-10)
 
-            # Half vectors
             half_vecs = self.light_dir + view_dirs_norm
-            half_lens = np.sqrt(np.sum(half_vecs**2, axis=-1, keepdims=True))
+            half_lens = np.sqrt(np.sum(half_vecs * half_vecs, axis=-1, keepdims=True))
             half_vecs = half_vecs / np.maximum(half_lens, 1e-10)
 
-            n_dot_h = np.maximum(0, np.sum(normals * half_vecs, axis=-1))
+            n_dot_h = np.maximum(0.0, np.sum(normals * half_vecs, axis=-1))
             spec_contrib = self.specular * (n_dot_h**self.specular_power)
             intensity = np.where(diffuse_mask, intensity + spec_contrib, intensity)
 
-        # Clamp intensity
         intensity = np.clip(intensity, 0.0, 1.0)
 
-        # Apply cel-shading posterization if enabled
         if self.cel_shading:
             intensity = self._posterize_intensity_batch(intensity)
 
         return intensity
 
     def _posterize_intensity(self, intensity: float) -> float:
-        """
-        Posterize intensity value to discrete bands (cel-shading effect).
-
-        Args:
-            intensity: Continuous intensity value (0-1)
-
-        Returns:
-            Quantized intensity value
-        """
-        # Quantize to discrete bands
+        """Posterize intensity value to discrete bands (cel-shading effect)."""
         band = int(intensity * self.cel_bands)
-        # Map back to 0-1 range, using the center of each band
+        band = min(max(band, 0), self.cel_bands - 1)
         return (band + 0.5) / self.cel_bands
 
     def _posterize_intensity_batch(self, intensities: np.ndarray) -> np.ndarray:
-        """
-        Vectorized posterization for cel-shading.
-
-        Args:
-            intensities: Array of intensity values (0-1)
-
-        Returns:
-            Array of quantized intensity values
-        """
-        # Quantize to discrete bands
+        """Vectorized posterization for cel-shading."""
         bands = (intensities * self.cel_bands).astype(int)
-        # Clamp to valid band range
         bands = np.clip(bands, 0, self.cel_bands - 1)
-        # Map back to 0-1 range, using the center of each band
         return (bands + 0.5) / self.cel_bands
 
     def intensity_to_char(self, intensity: float) -> str:
-        """
-        Map a lighting intensity to an ASCII character.
-
-        Args:
-            intensity: Lighting value (0-1)
-
-        Returns:
-            ASCII character
-        """
+        """Map a lighting intensity to an ASCII character."""
         idx = int(intensity * (len(self.ramp) - 1))
         idx = min(max(idx, 0), len(self.ramp) - 1)
         return self.ramp[idx]
 
     def intensity_to_char_batch(self, intensities: np.ndarray) -> np.ndarray:
-        """
-        Vectorized intensity to character mapping.
-
-        Args:
-            intensities: Array of intensity values (0-1)
-
-        Returns:
-            Array of character indices into self.ramp
-        """
+        """Vectorized intensity to character index mapping."""
         indices = (intensities * (len(self.ramp) - 1)).astype(int)
         return np.clip(indices, 0, len(self.ramp) - 1)
 
     def render_char(self, indices: np.ndarray) -> str:
-        """
-        Convert character indices to string output.
-
-        Args:
-            indices: 2D array of indices into ramp
-
-        Returns:
-            Multi-line string of ASCII art
-        """
-        lines = []
-        for row in indices:
-            line = "".join(self.ramp[i] for i in row)
-            lines.append(line)
-        return "\n".join(lines)
+        """Convert character indices to string output."""
+        ramp = self.ramp
+        return "\n".join("".join(ramp[i] for i in row) for row in indices)
 
 
 class ColorASCIIShader(ASCIIShader):
@@ -346,41 +289,22 @@ class ColorASCIIShader(ASCIIShader):
     def __init__(
         self,
         *args,
-        base_color: tuple[int, int, int] = (200, 180, 160),  # Skin tone
+        base_color: tuple[int, int, int] = (200, 180, 160),
         highlight_color: tuple[int, int, int] = (255, 255, 240),
         shadow_color: tuple[int, int, int] = (80, 60, 50),
         **kwargs,
     ):
-        """
-        Initialize color shader.
-
-        Args:
-            base_color: RGB base color for surfaces
-            highlight_color: RGB color for bright highlights
-            shadow_color: RGB color for shadows
-            *args, **kwargs: Passed to parent ASCIIShader
-        """
         super().__init__(*args, **kwargs)
         self.base_color = np.array(base_color)
         self.highlight_color = np.array(highlight_color)
         self.shadow_color = np.array(shadow_color)
 
     def compute_color(self, intensity: float) -> tuple[int, int, int]:
-        """
-        Compute RGB color based on lighting intensity.
-
-        Args:
-            intensity: Lighting value (0-1)
-
-        Returns:
-            (r, g, b) color tuple
-        """
+        """Compute RGB color based on lighting intensity."""
         if intensity < 0.5:
-            # Interpolate shadow to base
             t = intensity * 2
             color = self.shadow_color + t * (self.base_color - self.shadow_color)
         else:
-            # Interpolate base to highlight
             t = (intensity - 0.5) * 2
             color = self.base_color + t * (self.highlight_color - self.base_color)
 
@@ -388,7 +312,6 @@ class ColorASCIIShader(ASCIIShader):
 
     def ansi_256_color(self, r: int, g: int, b: int) -> int:
         """Convert RGB to nearest ANSI 256 color code."""
-        # Use the 6x6x6 color cube (codes 16-231)
         r_idx = int(r / 255 * 5)
         g_idx = int(g / 255 * 5)
         b_idx = int(b / 255 * 5)
@@ -399,21 +322,9 @@ class ColorASCIIShader(ASCIIShader):
         return f"\033[38;2;{r};{g};{b}m"
 
     def render_colored_char(self, char: str, intensity: float, use_truecolor: bool = True) -> str:
-        """
-        Render a character with color escape codes.
-
-        Args:
-            char: Character to render
-            intensity: Lighting intensity
-            use_truecolor: Use 24-bit color (vs 256 color)
-
-        Returns:
-            Character with ANSI color codes
-        """
+        """Render a character with color escape codes."""
         r, g, b = self.compute_color(intensity)
-
         if use_truecolor:
             return f"{self.ansi_truecolor(r, g, b)}{char}\033[0m"
-        else:
-            color_code = self.ansi_256_color(r, g, b)
-            return f"\033[38;5;{color_code}m{char}\033[0m"
+        color_code = self.ansi_256_color(r, g, b)
+        return f"\033[38;5;{color_code}m{char}\033[0m"

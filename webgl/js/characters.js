@@ -1,250 +1,286 @@
 /**
- * Character Presets
+ * Character Presets for WebGL Renderer
  *
- * Geometry definitions for all character variations.
- * Ported from src/model/head.py
+ * Synced with src/model/head.py so browser and terminal characters match.
  */
 
-/**
- * Default head geometry parameters
- */
+export const STYLE_IDS = {
+    human: 0,
+    robot: 1,
+    square: 2,
+    alien: 3,
+    cat: 4,
+    dog: 5,
+    skull: 6,
+    monster: 7,
+    fish: 8,
+    baby: 9,
+    elder: 10,
+    cute: 11,
+    cyclops: 12,
+};
+
 const DEFAULT_GEOMETRY = {
-    // Main head
+    style: 'human',
+    style_id: STYLE_IDS.human,
     head_radii: [1.0, 1.3, 1.0],
-
-    // Eyes
     eye_socket_radius: 0.18,
-    eyeball_radius: 0.12,
+    eyeball_radius: 0.13,
     eye_separation: 0.35,
     eye_height: 0.25,
     eye_depth: 0.85,
     pupil_radius: 0.06,
-
-    // Mouth
-    mouth_y: -0.35,
+    mouth_y: -0.38,
     mouth_openness: 0.05,
-    mouth_width: 0.25,
-
-    // Nose
+    mouth_width: 0.30,
     nose_length: 0.15,
-
-    // Smoothing factors
-    eye_socket_smooth: 0.1,
+    eye_socket_smooth: 0.10,
     eyeball_smooth: 0.05,
     mouth_smooth: 0.12,
     nose_smooth: 0.08,
 };
 
-/**
- * Character geometry presets
- */
 export const CHARACTER_PRESETS = {
     default: { ...DEFAULT_GEOMETRY },
 
     round: {
         ...DEFAULT_GEOMETRY,
-        head_radii: [1.1, 1.1, 1.0],
-        eye_separation: 0.30,
+        head_radii: [1.15, 1.12, 1.0],
+        eye_socket_radius: 0.20,
+        eyeball_radius: 0.14,
+        eye_separation: 0.34,
         eye_height: 0.20,
+        mouth_y: -0.34,
+        mouth_width: 0.32,
     },
 
     tall: {
         ...DEFAULT_GEOMETRY,
-        head_radii: [0.9, 1.5, 0.9],
+        head_radii: [0.88, 1.52, 0.90],
         eye_separation: 0.30,
-        eye_height: 0.35,
-        mouth_y: -0.45,
+        eye_height: 0.38,
+        mouth_y: -0.50,
+        nose_length: 0.22,
     },
 
     wide: {
         ...DEFAULT_GEOMETRY,
-        head_radii: [1.2, 1.1, 0.9],
+        head_radii: [1.24, 1.08, 0.94],
+        eye_socket_radius: 0.19,
+        eyeball_radius: 0.13,
         eye_separation: 0.45,
         eye_height: 0.20,
+        mouth_y: -0.34,
+        mouth_width: 0.38,
     },
 
     robot: {
         ...DEFAULT_GEOMETRY,
-        head_radii: [1.0, 1.0, 1.0],  // Perfect cube-like proportions
-        eye_socket_radius: 0.20,  // Rectangular "visor" eyes
-        eyeball_radius: 0.18,  // Glowing eyes (almost fill socket)
-        eye_separation: 0.50,  // Very wide-set, mechanical look
-        eye_height: 0.20,  // Eyes at precise mid-point
-        mouth_y: -0.40,
-        mouth_width: 0.35,  // Wide speaker grille
-        nose_length: 0.02,  // Minimal nose (antenna)
-        eye_socket_smooth: 0.01,  // Hard edges (mechanical)
-        mouth_smooth: 0.01,  // Hard edges (mechanical)
+        style: 'robot',
+        style_id: STYLE_IDS.robot,
+        head_radii: [1.0, 1.0, 1.0],
+        eye_socket_radius: 0.20,
+        eyeball_radius: 0.15,
+        pupil_radius: 0.055,
+        eye_separation: 0.50,
+        eye_height: 0.20,
+        mouth_y: -0.38,
+        mouth_width: 0.36,
+        nose_length: 0.02,
+        eye_socket_smooth: 0.01,
+        mouth_smooth: 0.01,
         nose_smooth: 0.01,
         eyeball_smooth: 0.02,
     },
 
     cute: {
         ...DEFAULT_GEOMETRY,
-        head_radii: [1.1, 1.0, 1.0],
-        eye_socket_radius: 0.25,
-        eyeball_radius: 0.18,
-        eye_separation: 0.30,
-        eye_height: 0.15,
-        mouth_y: -0.25,
+        style: 'cute',
+        style_id: STYLE_IDS.cute,
+        head_radii: [1.12, 1.02, 1.0],
+        eye_socket_radius: 0.26,
+        eyeball_radius: 0.20,
+        pupil_radius: 0.08,
+        eye_separation: 0.34,
+        eye_height: 0.16,
+        mouth_y: -0.28,
+        mouth_width: 0.22,
+        nose_length: 0.06,
     },
 
     alien: {
         ...DEFAULT_GEOMETRY,
-        head_radii: [0.6, 2.0, 0.7],  // VERY elongated head (2x height!)
-        eye_socket_radius: 0.45,  // MASSIVE almond eyes (3x normal)
-        eyeball_radius: 0.38,  // Almost fills the socket
-        pupil_radius: 0.12,  // Larger pupil for more alien look
-        eye_separation: 0.50,  // Very wide set (side of head)
-        eye_height: 0.40,  // High on the head
-        eye_depth: 0.80,  // Slightly recessed
-        mouth_y: -0.70,  // Very low, tiny mouth
-        mouth_width: 0.15,  // Narrow
-        nose_length: 0.02,  // Almost no nose
-        eye_socket_smooth: 0.18,  // Very smooth, organic
+        style: 'alien',
+        style_id: STYLE_IDS.alien,
+        head_radii: [0.90, 1.85, 0.85],
+        eye_socket_radius: 0.42,
+        eyeball_radius: 0.36,
+        pupil_radius: 0.12,
+        eye_separation: 0.50,
+        eye_height: 0.36,
+        eye_depth: 0.80,
+        mouth_y: -0.72,
+        mouth_width: 0.18,
+        nose_length: 0.02,
+        eye_socket_smooth: 0.14,
     },
 
     cat: {
         ...DEFAULT_GEOMETRY,
-        head_radii: [1.0, 1.1, 1.0],
-        eye_socket_radius: 0.20,
-        eyeball_radius: 0.12,  // Slit pupils (smaller eyeballs)
-        eye_separation: 0.35,
+        style: 'cat',
+        style_id: STYLE_IDS.cat,
+        head_radii: [1.02, 1.08, 0.98],
+        eye_socket_radius: 0.22,
+        eyeball_radius: 0.16,
+        pupil_radius: 0.065,
+        eye_separation: 0.36,
         eye_height: 0.20,
-        mouth_y: -0.20,
-        nose_length: 0.08,  // Triangular nose
+        mouth_y: -0.26,
+        mouth_width: 0.24,
+        nose_length: 0.08,
     },
 
     dog: {
         ...DEFAULT_GEOMETRY,
-        head_radii: [1.1, 1.2, 1.1],  // Slightly extended
-        eye_socket_radius: 0.22,
-        eyeball_radius: 0.14,
-        eye_separation: 0.38,
-        eye_height: 0.25,
-        mouth_y: -0.30,
-        nose_length: 0.15,  // Extended snout
+        style: 'dog',
+        style_id: STYLE_IDS.dog,
+        head_radii: [1.05, 1.15, 1.02],
+        eye_socket_radius: 0.21,
+        eyeball_radius: 0.15,
+        pupil_radius: 0.065,
+        eye_separation: 0.36,
+        eye_height: 0.26,
+        mouth_y: -0.36,
+        mouth_width: 0.26,
+        nose_length: 0.18,
     },
 
     baby: {
         ...DEFAULT_GEOMETRY,
-        head_radii: [1.3, 1.3, 1.3],  // Perfect sphere! (baby head)
-        eye_socket_radius: 0.35,  // GIGANTIC eyes (kawaii!)
-        eyeball_radius: 0.28,  // Huge adorable eyes
-        pupil_radius: 0.08,  // Big pupils
-        eye_separation: 0.28,  // Close together (cute)
-        eye_height: 0.40,  // Very high on head (baby proportions)
-        eye_depth: 0.90,  // Protruding eyes
-        mouth_y: -0.10,  // Very high mouth (baby face)
-        mouth_width: 0.12,  // Small
-        nose_length: 0.05,  // Button nose
-        eye_socket_smooth: 0.15,  // Soft, baby-like
-        mouth_smooth: 0.15,
-        nose_smooth: 0.12,
+        style: 'baby',
+        style_id: STYLE_IDS.baby,
+        head_radii: [1.25, 1.25, 1.25],
+        eye_socket_radius: 0.32,
+        eyeball_radius: 0.26,
+        pupil_radius: 0.095,
+        eye_separation: 0.29,
+        eye_height: 0.36,
+        eye_depth: 0.90,
+        mouth_y: -0.28,
+        mouth_width: 0.16,
+        nose_length: 0.06,
+        eye_socket_smooth: 0.12,
+        mouth_smooth: 0.10,
+        nose_smooth: 0.10,
     },
 
     elder: {
         ...DEFAULT_GEOMETRY,
-        head_radii: [0.9, 1.4, 0.9],  // Thinner face
-        eye_socket_radius: 0.18,  // Smaller eyes
-        eyeball_radius: 0.10,
-        eye_separation: 0.35,
-        eye_height: 0.20,  // Eyes lower
-        mouth_y: -0.35,  // Mouth droops
-        nose_length: 0.20,  // Prominent nose
+        style: 'elder',
+        style_id: STYLE_IDS.elder,
+        head_radii: [0.92, 1.38, 0.92],
+        eye_socket_radius: 0.18,
+        eyeball_radius: 0.12,
+        eye_separation: 0.33,
+        eye_height: 0.24,
+        mouth_y: -0.42,
+        mouth_width: 0.26,
+        nose_length: 0.22,
     },
 
     skull: {
         ...DEFAULT_GEOMETRY,
-        head_radii: [1.0, 1.3, 0.9],
-        eye_socket_radius: 0.30,  // Large eye sockets
-        eyeball_radius: 0.01,  // No visible eyeballs
+        style: 'skull',
+        style_id: STYLE_IDS.skull,
+        head_radii: [1.0, 1.28, 0.92],
+        eye_socket_radius: 0.28,
+        eyeball_radius: 0.01,
         eye_separation: 0.35,
-        eye_height: 0.25,
-        mouth_y: -0.30,
+        eye_height: 0.24,
+        mouth_y: -0.34,
+        mouth_width: 0.30,
         nose_length: 0.10,
-        eye_socket_smooth: 0.08,
-        mouth_smooth: 0.05,
+        eye_socket_smooth: 0.06,
+        mouth_smooth: 0.04,
     },
 
     monster: {
         ...DEFAULT_GEOMETRY,
-        head_radii: [1.3, 1.0, 1.2],  // Wide, squat head
+        style: 'monster',
+        style_id: STYLE_IDS.monster,
+        head_radii: [1.26, 1.02, 1.05],
         eye_socket_radius: 0.22,
         eyeball_radius: 0.16,
-        pupil_radius: 0.04,  // Tiny pupils (creepy)
-        eye_separation: 0.55,  // Eyes on sides of head
-        eye_height: 0.15,  // Low-set eyes
-        eye_depth: 0.75,  // Eyes stick out
-        mouth_y: -0.40,
-        mouth_width: 0.40,  // Very wide
-        nose_length: 0.18,  // Large nose
-        eye_socket_smooth: 0.08,
-        mouth_smooth: 0.10,  // Toothy grin
+        pupil_radius: 0.05,
+        eye_separation: 0.52,
+        eye_height: 0.18,
+        eye_depth: 0.80,
+        mouth_y: -0.36,
+        mouth_width: 0.40,
+        nose_length: 0.16,
+        eye_socket_smooth: 0.07,
+        mouth_smooth: 0.08,
     },
 
     cyclops: {
         ...DEFAULT_GEOMETRY,
-        head_radii: [1.1, 1.2, 1.0],  // Normal-ish head
-        eye_socket_radius: 0.40,  // ONE GIANT EYE
-        eyeball_radius: 0.35,  // Massive single eyeball
-        pupil_radius: 0.10,  // Large pupil
-        eye_separation: 0.0,  // ZERO separation = one eye!
-        eye_height: 0.25,  // Centered eye
-        eye_depth: 0.90,  // Bulging eye
-        mouth_y: -0.40,
-        mouth_width: 0.25,
-        nose_length: 0.12,  // Normal nose below eye
-        eye_socket_smooth: 0.12,
+        style: 'cyclops',
+        style_id: STYLE_IDS.cyclops,
+        head_radii: [1.08, 1.22, 1.0],
+        eye_socket_radius: 0.40,
+        eyeball_radius: 0.34,
+        pupil_radius: 0.11,
+        eye_separation: 0.0,
+        eye_height: 0.28,
+        eye_depth: 0.90,
+        mouth_y: -0.42,
+        mouth_width: 0.28,
+        nose_length: 0.12,
+        eye_socket_smooth: 0.10,
     },
 
     fish: {
         ...DEFAULT_GEOMETRY,
-        head_radii: [0.8, 1.0, 1.3],  // Deep from front-to-back
-        eye_socket_radius: 0.18,
-        eyeball_radius: 0.14,
-        pupil_radius: 0.06,
-        eye_separation: 0.60,  // Eyes on SIDES (fish)
-        eye_height: 0.30,  // Mid-height
-        eye_depth: 0.60,  // Eyes stick out to sides
-        mouth_y: -0.25,
-        mouth_width: 0.40,  // Very wide "O" mouth
-        nose_length: 0.05,  // Minimal nose
+        style: 'fish',
+        style_id: STYLE_IDS.fish,
+        head_radii: [0.86, 1.0, 1.22],
+        eye_socket_radius: 0.19,
+        eyeball_radius: 0.15,
+        pupil_radius: 0.065,
+        eye_separation: 0.58,
+        eye_height: 0.26,
+        eye_depth: 0.60,
+        mouth_y: -0.20,
+        mouth_width: 0.32,
+        nose_length: 0.03,
         eye_socket_smooth: 0.08,
-        mouth_smooth: 0.18,  // Smooth fish mouth
+        mouth_smooth: 0.12,
     },
 
     square: {
         ...DEFAULT_GEOMETRY,
-        head_radii: [1.0, 1.0, 1.0],  // Box head
-        eye_socket_radius: 0.15,
+        style: 'square',
+        style_id: STYLE_IDS.square,
+        head_radii: [1.0, 1.0, 1.0],
+        eye_socket_radius: 0.17,
         eyeball_radius: 0.12,
-        pupil_radius: 0.04,
-        eye_separation: 0.40,
-        eye_height: 0.25,
-        mouth_y: -0.35,
-        mouth_width: 0.30,
-        nose_length: 0.08,
-        eye_socket_smooth: 0.03,  // Hard, angular edges
-        mouth_smooth: 0.03,
-        nose_smooth: 0.03,
-        eyeball_smooth: 0.03,
+        pupil_radius: 0.045,
+        eye_separation: 0.38,
+        eye_height: 0.24,
+        mouth_y: -0.36,
+        mouth_width: 0.32,
+        nose_length: 0.09,
+        eye_socket_smooth: 0.025,
+        mouth_smooth: 0.025,
+        nose_smooth: 0.025,
+        eyeball_smooth: 0.025,
     },
 };
 
-/**
- * Get character geometry by name
- * @param {string} name - Character name
- * @returns {Object} Character geometry parameters
- */
 export function getCharacterGeometry(name) {
     return CHARACTER_PRESETS[name] || CHARACTER_PRESETS.default;
 }
 
-/**
- * Get all available character names
- * @returns {string[]} Array of character names
- */
 export function getCharacterNames() {
     return Object.keys(CHARACTER_PRESETS);
 }

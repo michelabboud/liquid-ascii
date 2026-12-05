@@ -2,7 +2,7 @@
 # Optimized for small image size and fast builds
 
 # Stage 1: Builder
-FROM python:3.11-slim AS builder
+FROM python:3.12-slim AS builder
 
 # Install build dependencies
 RUN apt-get update && apt-get install -y --no-install-recommends \
@@ -27,11 +27,13 @@ RUN uv venv /opt/venv && \
     uv pip install -e .
 
 # Stage 2: Runtime
-FROM python:3.11-slim
+FROM python:3.12-slim
 
 # Install runtime dependencies
 RUN apt-get update && apt-get install -y --no-install-recommends \
     libportaudio2 \
+    ffmpeg \
+    espeak-ng \
     && rm -rf /var/lib/apt/lists/*
 
 # Copy virtual environment from builder
@@ -69,4 +71,4 @@ CMD ["--help"]
 # Metadata
 LABEL maintainer="Liquid ASCII Contributors"
 LABEL description="Terminal-based ASCII art animation with liquid 3D rendering and lip sync"
-LABEL version="0.2.0"
+LABEL version="0.4.0"

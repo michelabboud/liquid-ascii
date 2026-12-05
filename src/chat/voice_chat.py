@@ -160,14 +160,18 @@ class VoiceChatController:
             SpeechChunk with audio file and timing data
         """
         # Create temporary file for audio
+        from pathlib import Path
+
         temp_file = tempfile.NamedTemporaryFile(suffix=".mp3", delete=False)
         temp_file.close()
         self.temp_files.append(temp_file.name)
 
-        # Synthesize with TTS
-        result = await self.tts_engine.synthesize(text, temp_file.name)
+        # Synthesize with TTS and word timestamps for lip sync
+        _result, word_timings = await self.tts_engine.synthesize_with_timestamps(
+            text, Path(temp_file.name)
+        )
 
-        chunk = SpeechChunk(text=text, audio_file=temp_file.name, word_timings=result.word_timings)
+        chunk = SpeechChunk(text=text, audio_file=temp_file.name, word_timings=word_timings)
 
         return chunk
 

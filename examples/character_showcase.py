@@ -40,7 +40,7 @@ def main():
     width = min(80, terminal_width - 2)
     height = min(40, terminal_height - 10)
 
-    camera = Camera(position=(0, 0, -3.5), target=(0, 0, 0))
+    camera = Camera(position=(0, 0, 3.8), target=(0, 0, 0))
     shader = ASCIIShader(lighting_preset="dramatic")  # Dramatic for clear features
 
     raymarcher = Raymarcher(

@@ -39,7 +39,7 @@ def render_with_rainbow(frame: str, rainbow: RainbowColors, width: int, height: 
 
 def main():
     # Setup renderer
-    camera = Camera(position=(0, 0, -3.5), target=(0, 0, 0))
+    camera = Camera(position=(0, 0, 3.8), target=(0, 0, 0))
     shader = ASCIIShader(ramp="standard")
 
     width, height = 80, 35

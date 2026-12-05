@@ -209,7 +209,7 @@ class TestCharacterRendering:
             "cyclops", "fish", "square", "skull", "elder",
         ]
 
-        camera = Camera(position=(0, 0, -3.5), target=(0, 0, 0))
+        camera = Camera(position=(0, 0, 3.8), target=(0, 0, 0))
         shader = ASCIIShader()
         raymarcher = Raymarcher(
             width=40,
@@ -230,29 +230,117 @@ class TestCharacterRendering:
             assert len(frame) > 0
 
     def test_characters_produce_different_frames(self):
-        """Different characters should produce visually different frames."""
+        """All 16 characters should produce unique front-facing renders."""
         from src.renderer import ASCIIShader, Camera, Raymarcher
         from src.renderer.quality import QualityLevel
 
-        camera = Camera(position=(0, 0, -3.5), target=(0, 0, 0))
+        camera = Camera(position=(0, 0, 3.8), target=(0, 0, 0))
         shader = ASCIIShader()
         raymarcher = Raymarcher(
-            width=40,
-            height=20,
+            width=48,
+            height=24,
             camera=camera,
             shader=shader,
-            quality=QualityLevel.LOW,
+            quality=QualityLevel.MEDIUM,
         )
 
-        # Render two very different characters
-        head_default = CharacterHead(character_name="default")
-        frame_default = raymarcher.render_frame(head_default.get_sdf())
+        characters = [
+            "default", "round", "tall", "wide", "robot", "cute", "alien", "cat",
+            "dog", "baby", "elder", "skull", "monster", "cyclops", "fish", "square",
+        ]
+        frames = {}
+        for name in characters:
+            head = CharacterHead(character_name=name, enable_idle_animation=False)
+            frames[name] = raymarcher.render_frame(head.get_sdf())
 
-        head_cyclops = CharacterHead(character_name="cyclops")
-        frame_cyclops = raymarcher.render_frame(head_cyclops.get_sdf())
+        # Every single preset must be visually distinct from every other preset
+        assert len(set(frames.values())) == len(characters)
 
-        # Frames should be different
-        assert frame_default != frame_cyclops
+    def test_expressions_visibly_change_render(self):
+        """Facial expressions (happy, angry, surprised, wink) should change the 3D render."""
+        from src.renderer import ASCIIShader, Camera, Raymarcher
+        from src.renderer.quality import QualityLevel
+
+        camera = Camera(position=(0, 0, 3.8), target=(0, 0, 0))
+        raymarcher = Raymarcher(width=48, height=24, camera=camera, shader=ASCIIShader(), quality=QualityLevel.MEDIUM)
+
+        rendered = {}
+        for expr in ["neutral", "happy", "angry", "surprised", "wink"]:
+            head = CharacterHead("default", enable_idle_animation=False)
+            head.set_expression(expr, duration=0.0)
+            head.update(0.01)
+            rendered[expr] = raymarcher.render_frame(head.get_sdf())
+
+        assert len(set(rendered.values())) == 5
+
+    def test_set_mouth_preserved_across_update_for_lipsync(self):
+        """Manual set_mouth() for lip sync must not be clobbered by neutral expression."""
+        head = CharacterHead("default", enable_idle_animation=False, enable_expressions=True)
+        head.set_mouth(openness=0.85, width=0.75, pucker=0.2)
+        head.update(0.033)
+        assert head.state.mouth_openness == pytest.approx(0.85)
+        assert head.state.mouth_width == pytest.approx(0.75)
+        assert head.state.lip_pucker == pytest.approx(0.2)
+
+    def test_gestures_update_head_tilt_fields(self):
+        """Active gestures should update head_tilt_x/y/z on HeadState."""
+        import time as _time
+
+        head = CharacterHead("default", enable_idle_animation=False, enable_expressions=False, enable_gestures=True)
+        head.gesture_controller.nod(duration=1.0, intensity=1.0)
+        _time.sleep(0.05)
+        head.update(0.05)
+        assert head.state.head_tilt_x != 0.0
+
+    def test_feature_coloring_follows_head_rotation(self):
+        """Feature classification must transform points identically to the SDF."""
+        from src.model.head import FacialFeature
+        from src.renderer import ASCIIShader, Camera, Raymarcher
+        from src.terminal.colors import PRESET_SCHEMES
+
+        head = CharacterHead("default", enable_idle_animation=False)
+        head.set_head_tilt(y=0.35)
+        sdf_feat = head.get_sdf_with_features()
+        rm = Raymarcher(width=44, height=22, camera=Camera(position=(0, 0, 3.8)), shader=ASCIIShader())
+        colored = rm.render_frame_with_features(sdf_feat, PRESET_SCHEMES["default"])
+        # Must render eye & mouth ANSI colors on the rotated face
+        eye_rgb = PRESET_SCHEMES["default"].eye_color
+        mouth_rgb = PRESET_SCHEMES["default"].mouth_color
+        assert f"38;2;{eye_rgb.r};{eye_rgb.g};{eye_rgb.b}m" in colored
+        assert f"38;2;{mouth_rgb.r};{mouth_rgb.g};{mouth_rgb.b}m" in colored
+
+    def test_idle_animation_produces_visible_motion_over_time(self):
+        """Advancing idle animation should produce visibly different 3D frames."""
+        from src.renderer import ASCIIShader, Camera, Raymarcher
+        from src.renderer.quality import QualityLevel
+
+        head = CharacterHead("cat", enable_idle_animation=True)
+        rm = Raymarcher(width=44, height=22, camera=Camera(position=(0, 0, 3.8)), shader=ASCIIShader(), quality=QualityLevel.MEDIUM)
+
+        frame_t0 = rm.render_frame(head.get_sdf())
+        head.update(1.2)
+        frame_t1 = rm.render_frame(head.get_sdf())
+        assert frame_t0 != frame_t1
+
+    def test_liquid_morphing_head_blends_characters(self):
+        """MorphingHead should smoothly morph between two characters via SDF blending."""
+        from src.model import MorphingHead
+        from src.renderer import ASCIIShader, Camera, Raymarcher
+        from src.renderer.quality import QualityLevel
+
+        morph = MorphingHead(characters=["cat", "robot"], hold_duration=0.5, morph_duration=1.0, enable_idle_animation=False)
+        rm = Raymarcher(width=44, height=22, camera=Camera(position=(0, 0, 3.8)), shader=ASCIIShader(), quality=QualityLevel.MEDIUM)
+
+        frame_start = rm.render_frame(morph.get_sdf())
+        morph.update(1.0)  # Mid-morph (50% cat -> robot)
+        assert "Liquid Morph" in morph.status_label
+        frame_mid = rm.render_frame(morph.get_sdf())
+        morph.update(0.6)  # Completed morph -> robot
+        frame_end = rm.render_frame(morph.get_sdf())
+
+        assert frame_start != frame_mid
+        assert frame_mid != frame_end
+        assert frame_start != frame_end
 
 
 class TestCharacterGeometryParameters:

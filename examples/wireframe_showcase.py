@@ -32,7 +32,7 @@ def main():
     width = min(80, terminal_width - 2)
     height = min(40, terminal_height - 5)
 
-    camera = Camera(position=(0, 0, -3.5), target=(0, 0, 0))
+    camera = Camera(position=(0, 0, 3.8), target=(0, 0, 0))
     shader = ASCIIShader()
     raymarcher = Raymarcher(
         width=width,

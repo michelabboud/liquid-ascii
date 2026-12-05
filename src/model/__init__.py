@@ -17,7 +17,15 @@ from .gestures import (
     GestureState,
     create_gesture_sequence,
 )
-from .head import CharacterHead, FacialFeature, Head, HeadGeometry, HeadState
+from .head import (
+    DEFAULT_MORPH_SEQUENCE,
+    CharacterHead,
+    FacialFeature,
+    Head,
+    HeadGeometry,
+    HeadState,
+    MorphingHead,
+)
 from .visemes import VISEME_SHAPES, Viseme, VisemeController
 
 __all__ = [
@@ -35,6 +43,8 @@ __all__ = [
     "Head",
     "HeadState",
     "CharacterHead",
+    "MorphingHead",
+    "DEFAULT_MORPH_SEQUENCE",
     "HeadGeometry",
     "FacialFeature",
     "Expression",

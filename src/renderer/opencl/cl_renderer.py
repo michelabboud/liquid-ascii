@@ -151,11 +151,12 @@ class OpenCLRenderer:
         head_radii = np.array(geom.head_radii, dtype=np.float32)
 
         # Lighting parameters (from shader if available)
-        light_dir = np.array([-0.5, 0.8, 1.0], dtype=np.float32)
-        ambient = np.float32(getattr(self.shader, 'ambient', 0.1))
-        diffuse = np.float32(getattr(self.shader, 'diffuse', 0.7))
-        specular = np.float32(getattr(self.shader, 'specular', 0.2))
-        specular_power = np.float32(getattr(self.shader, 'specular_power', 16.0))
+        shader_light = getattr(self.shader, 'light_dir', np.array([0.45, 0.7, 0.85]))
+        light_dir = np.array([shader_light[0], shader_light[1], shader_light[2]], dtype=np.float32)
+        ambient = np.float32(getattr(self.shader, 'ambient', 0.12))
+        diffuse = np.float32(getattr(self.shader, 'diffuse', 0.72))
+        specular = np.float32(getattr(self.shader, 'specular', 0.25))
+        specular_power = np.float32(getattr(self.shader, 'specular_power', 18.0))
         cel_shading = np.int32(1 if getattr(self.shader, 'cel_shading', False) else 0)
         cel_bands = np.int32(getattr(self.shader, 'cel_bands', 3))
 
@@ -202,29 +203,19 @@ class OpenCLRenderer:
         # Convert intensity to ASCII
         return self._intensity_to_ascii(self.output_buffer)
 
+    def render_head(self, head: CharacterHead, **_kwargs) -> str:
+        """Unified renderer interface matching Raymarcher.render_head()."""
+        return self.render_frame(head)
+
+    def get_last_intensities(self) -> np.ndarray:
+        """Return 2D intensity array from the most recent frame."""
+        return self.output_buffer.reshape((self.height, self.width))
+
     def _intensity_to_ascii(self, intensity_buffer: np.ndarray) -> str:
-        """
-        Convert intensity buffer to ASCII art.
-
-        Args:
-            intensity_buffer: Flat array of intensities (0-1)
-
-        Returns:
-            ASCII art string with newlines
-        """
-        # Reshape to 2D
+        """Convert intensity buffer to ASCII art using vectorized lookup."""
         intensity_2d = intensity_buffer.reshape((self.height, self.width))
-
-        # Use shader to map intensities to characters
-        lines = []
-        for row in intensity_2d:
-            line = ""
-            for intensity in row:
-                char = self.shader.intensity_to_char(intensity)
-                line += char
-            lines.append(line)
-
-        return "\n".join(lines)
+        indices = self.shader.intensity_to_char_batch(intensity_2d)
+        return self.shader.render_char(indices)
 
     def cleanup(self):
         """Release OpenCL resources."""
