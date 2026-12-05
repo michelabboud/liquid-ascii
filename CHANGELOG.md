@@ -7,6 +7,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-06
+
+### Added
+- **16 Sculpted 3D SDF Characters**: Complete redesign with distinct 3D silhouettes (`robot` rounded box + visor + bobbing antenna, `cat` pointed ears + twitch + whiskers + slit pupils, `dog` floppy ears + muzzle, `alien` teardrop cranium + tilted almond eyes, `skull` hollow sockets + carved nasal cavity + teeth, `monster` curved horns + fangs, `fish` swimming fins + torus lips, `cyclops`, `baby`, `elder`, `square`, `cute`, `default`, `round`, `tall`, `wide`).
+- **Liquid SDF Character Morphing (`MorphingHead`)**: Real-time SDF interpolation (`--morph` / `--animate morph`) plus `--animate {idle,expressions,talk,morph}` modes and character-specific secondary motion.
+- **Vectorized NumPy Raymarching + AO**: Active-ray masked batch marching, analytical bounding-sphere culling, 4-tap tetrahedral normals, and 3-tap SDF ambient occlusion.
+- **Pluggable TTS & Universal Waveform Lip-Sync**:
+  - Backends via `--tts-backend`: `edge`, `openai` (OpenAI / Kokoro / OpenedAI-Speech / Chatterbox via `--tts-url` & `--tts-model`), `elevenlabs`, `espeak` (`espeak-ng` offline), and `piper` (local ONNX).
+  - `AudioLipSyncSampler` (RMS energy + FFT spectral centroid + ZCR) for frame-accurate lip-sync with any TTS or audio file.
+  - `--speak-audio <file>`, `--stdin` text/JSON pipe mode, and `--serve` (`aiohttp` HTTP/WebSocket daemon serving `webgl/`, `/api/speak`, `/api/speak-audio`, `/api/state`, `/ws`).
+- **WebGL2 Browser Upgrades**: Live **ASCII Art Mode** toggle, all 16 SDF character silhouettes, Web Audio `AnalyserNode` lip-sync (file upload, live mic, `--serve` WebSocket, and Web Speech API fallback).
+- **Rebuilt README**: New hero banner, terminal character gallery, expressions showcase, animated liquid-morph GIF, and WebGL2 screenshot.
+
+### Fixed
+- Fixed backwards default camera (`z = -3.5` → `z = +3.8`) and light direction (`+Z` front) across CLI, renderer, tests, and all `examples/`.
+- Fixed terminal horizontal aspect-ratio squashing (`(width / height) * 0.5`).
+- Fixed cel-shading scalar posterization clamping (`intensity = 1.0` no longer exceeds `1.0`), restoring 100% passing tests (365/365).
+- Fixed lip-sync mouth override during `head.update()`, gesture `head_tilt_x/y/z` updates, feature-coloring rotation sync, interactive keyboard double-polling, `run_chat_mode` / `voice_chat.py` API mismatches, `--config`/`--cel-shading` CLI wiring, WebGL double-radian FOV bug, OpenCL degrees-as-radians FOV bug, and `AudioPlayer` PortAudio-free CLI fallback (`ffplay`/`paplay`/`pw-play`/`afplay`).
+
+### Changed
+- Raised minimum Python version to **3.12+** (3.12 / 3.13), lifted `numpy` (`>=2.5.5`) and `scipy` (`>=1.18.1`) floors, and upgraded all runtime, dev, pre-commit, Docker, and GitHub Actions dependencies to latest stable.
+
 ## [0.4.0] - 2026-09-04
 
 ### Changed
