@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.5.3] - 2026-12-08
+
+### Changed
+- **CLI & Mode Modularization**: Split the 2,115-line `main.py` monolith into `src/liquid_ascii/cli.py` (`build_parser`, `_handle_info_commands`, `_apply_config_defaults`, `main`) and `src/liquid_ascii/modes/` (`common.py`, `demo.py`, `speak.py`, `chat.py`), keeping `src/liquid_ascii/main.py` as a thin compatibility facade. Added `--allow-tts-override` opt-in flag for `--serve`.
+- **Voice Chat TTS & Lip-Sync Unification**: Updated `run_chat_mode` and `VoiceChatController` to use `create_tts_engine(...)` (supporting `edge`, `openai`, `elevenlabs`, `espeak`, and `piper`) and automatically fall back to `AudioLipSyncSampler` waveform lip sync whenever a TTS backend does not emit word timings.
+
+### Fixed
+- **WebGL Character Preset Sync**: Synced `tall` geometry fields (`eyeball_radius`, `mouth_width`) and source path comment in `webgl/js/characters.js` with `src/liquid_ascii/model/head.py`, backed by a new 16-character parity test suite (`tests/test_characters.py`).
+
 ## [0.5.2] - 2026-12-08
 
 ### Changed

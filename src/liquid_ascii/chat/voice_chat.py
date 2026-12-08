@@ -4,9 +4,9 @@ Voice-enabled chat integration.
 Combines LLM chat with TTS and lip sync for fully conversational AI.
 """
 
+import contextlib
 import os
 import re
-import tempfile
 from collections.abc import AsyncIterator
 from dataclasses import dataclass
 from queue import Queue
@@ -151,39 +151,41 @@ class VoiceChatController:
 
     async def _synthesize_sentence(self, text: str) -> SpeechChunk:
         """
-        Synthesize a sentence to audio.
+        Synthesize a sentence to audio using any TTSEngine backend.
+
+        Backends implementing `synthesize_with_timestamps` return word timings
+        for viseme lip sync; other backends synthesize audio without timings so
+        callers can fall back to waveform-driven `AudioLipSyncSampler`.
 
         Args:
             text: Sentence text to synthesize
 
         Returns:
-            SpeechChunk with audio file and timing data
+            SpeechChunk with audio file and optional timing data
         """
-        # Create temporary file for audio
-        from pathlib import Path
+        word_timings: list | None = None
+        if hasattr(self.tts_engine, "synthesize_with_timestamps"):
+            result, timings = await self.tts_engine.synthesize_with_timestamps(text)
+            word_timings = timings or None
+        else:
+            result = await self.tts_engine.synthesize(text)
 
-        temp_file = tempfile.NamedTemporaryFile(suffix=".mp3", delete=False)
-        temp_file.close()
-        self.temp_files.append(temp_file.name)
+        audio_path = str(result.audio_path)
+        if audio_path not in self.temp_files:
+            self.temp_files.append(audio_path)
 
-        # Synthesize with TTS and word timestamps for lip sync
-        _result, word_timings = await self.tts_engine.synthesize_with_timestamps(
-            text, Path(temp_file.name)
-        )
-
-        chunk = SpeechChunk(text=text, audio_file=temp_file.name, word_timings=word_timings)
-
-        return chunk
+        return SpeechChunk(text=text, audio_file=audio_path, word_timings=word_timings)
 
     def cleanup(self):
-        """Clean up temporary audio files."""
+        """Clean up temporary audio files and the underlying TTS engine."""
         for temp_file in self.temp_files:
-            try:
+            with contextlib.suppress(Exception):
                 if os.path.exists(temp_file):
                     os.unlink(temp_file)
-            except Exception:
-                pass
         self.temp_files.clear()
+        if hasattr(self.tts_engine, "cleanup"):
+            with contextlib.suppress(Exception):
+                self.tts_engine.cleanup()
 
 
 async def stream_with_voice(

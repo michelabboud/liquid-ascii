@@ -73,4 +73,4 @@ CMD ["--help"]
 # Metadata
 LABEL maintainer="Liquid ASCII Contributors"
 LABEL description="Terminal-based ASCII art animation with liquid 3D rendering and lip sync"
-LABEL version="0.5.2"
+LABEL version="0.5.3"

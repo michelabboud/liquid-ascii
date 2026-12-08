@@ -1,7 +1,7 @@
 /**
  * Character Presets for WebGL Renderer
  *
- * Synced with src/model/head.py so browser and terminal characters match.
+ * Synced with src/liquid_ascii/model/head.py so browser and terminal characters match.
  */
 
 export const STYLE_IDS = {
@@ -57,9 +57,11 @@ export const CHARACTER_PRESETS = {
     tall: {
         ...DEFAULT_GEOMETRY,
         head_radii: [0.88, 1.52, 0.90],
+        eyeball_radius: 0.12,
         eye_separation: 0.30,
         eye_height: 0.38,
         mouth_y: -0.50,
+        mouth_width: 0.28,
         nose_length: 0.22,
     },
 
