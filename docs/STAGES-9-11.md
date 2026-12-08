@@ -379,12 +379,11 @@ Expressions update in real-time as the LLM streams responses.
 from src.chat import ChatSession
 import asyncio
 
+
 async def chat_example():
     # Create chat session
     session = ChatSession(
-        character_name="alien",
-        backend_type="ollama",
-        backend_kwargs={"model": "llama3.2:latest"}
+        character_name="alien", backend_type="ollama", backend_kwargs={"model": "llama3.2:latest"}
     )
 
     # Send message
@@ -401,6 +400,7 @@ async def chat_example():
     # Clear conversation
     session.clear()
 
+
 asyncio.run(chat_example())
 ```
 
@@ -412,12 +412,7 @@ from src.chat import ChatBot, OllamaBackend, ConversationMemory
 # Create components
 backend = OllamaBackend(model="llama3.2:latest")
 memory = ConversationMemory(max_messages=50, context_window=20)
-bot = ChatBot(
-    character_name="robot",
-    llm_backend=backend,
-    memory=memory,
-    temperature=0.7
-)
+bot = ChatBot(character_name="robot", llm_backend=backend, memory=memory, temperature=0.7)
 
 # Chat
 response = await bot.chat("What is your purpose?")
@@ -715,9 +710,7 @@ voice_controller = VoiceChatController(tts, voice="en-US-AriaNeural")
 
 # Stream with voice
 async for token, expression, speech_chunk in stream_with_voice(
-    chat_session,
-    user_message,
-    voice_controller
+    chat_session, user_message, voice_controller
 ):
     if token:
         print(token, end="", flush=True)  # Display text
@@ -818,6 +811,7 @@ from src.audio import EdgeTTSEngine, AudioPlayer
 from src.model.visemes import VisemeController
 import asyncio
 
+
 async def voice_chat_example():
     # Setup
     chat_session = ChatSession(character_name="robot", backend_type="ollama")
@@ -844,10 +838,10 @@ async def voice_chat_example():
 
             # Lip sync animation loop
             from src.audio import LipSyncGenerator
+
             lipsync_gen = LipSyncGenerator()
             viseme_cues = lipsync_gen.generate_from_words(
-                speech_chunk.text,
-                speech_chunk.word_timings
+                speech_chunk.text, speech_chunk.word_timings
             )
             viseme_controller.set_cues(viseme_cues)
 
@@ -862,6 +856,7 @@ async def voice_chat_example():
     # Cleanup
     voice_controller.cleanup()
     audio_player.cleanup()
+
 
 asyncio.run(voice_chat_example())
 ```

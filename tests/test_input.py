@@ -2,8 +2,6 @@
 
 from unittest.mock import Mock, patch
 
-import pytest
-
 from src.terminal.input import (
     InputCommand,
     InputEvent,

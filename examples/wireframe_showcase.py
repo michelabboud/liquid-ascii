@@ -6,6 +6,7 @@ Shows how edge detection creates clear character silhouettes.
 """
 
 import time
+
 from src.model import CharacterHead
 from src.renderer import ASCIIShader, Camera, Raymarcher
 from src.renderer.quality import QualityLevel

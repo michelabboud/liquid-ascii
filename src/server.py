@@ -24,6 +24,9 @@ from aiohttp import WSMsgType, web
 
 from .audio import AudioLipSyncSampler, AudioPlayer, create_tts_engine
 
+ALLOWED_AUDIO_FORMATS = frozenset({"wav", "mp3", "ogg", "flac"})
+DEFAULT_CLIENT_MAX_SIZE_BYTES = 25 * 1024 * 1024
+
 
 class AvatarServer:
     """Async HTTP + WebSocket controller for driving Liquid ASCII externally."""
@@ -39,6 +42,7 @@ class AvatarServer:
         tts_api_key: str | None = None,
         play_locally: bool = False,
         webgl_dir: Path | None = None,
+        allow_backend_override: bool = False,
     ):
         self.character = character
         self.expression = expression
@@ -48,10 +52,32 @@ class AvatarServer:
         self.tts_model = tts_model
         self.tts_api_key = tts_api_key
         self.play_locally = play_locally
+        self.allow_backend_override = allow_backend_override
         self.webgl_dir = webgl_dir or (Path(__file__).resolve().parent.parent / "webgl")
 
         self.clients: set[web.WebSocketResponse] = set()
         self._player = AudioPlayer() if play_locally else None
+        self._playback_temp_file: Path | None = None
+
+    def _cleanup_playback_temp(self) -> None:
+        """Stop local audio playback and remove any server-owned playback temp file."""
+        if self._player is not None:
+            self._player.stop()
+        if self._playback_temp_file is not None:
+            self._playback_temp_file.unlink(missing_ok=True)
+            self._playback_temp_file = None
+
+    def _play_audio_bytes(self, audio_bytes: bytes, suffix: str) -> None:
+        """Persist audio bytes to a server-managed temp file and start local playback."""
+        if self._player is None:
+            return
+        self._cleanup_playback_temp()
+        with tempfile.NamedTemporaryFile(suffix=suffix, delete=False) as tmp:
+            tmp.write(audio_bytes)
+            playback_path = Path(tmp.name)
+        self._playback_temp_file = playback_path
+        self._player.load_file(playback_path)
+        self._player.play()
 
     async def broadcast(self, message: dict[str, Any]):
         """Broadcast a JSON payload to all connected WebSocket clients."""
@@ -117,11 +143,31 @@ class AvatarServer:
         if not text:
             return web.json_response({"error": "Missing non-empty 'text' field"}, status=400)
 
-        backend = str(data.get("backend") or self.tts_backend)
+        req_backend = data.get("backend")
+        req_url = data.get("url")
+        req_model = data.get("model")
+        req_api_key = data.get("api_key")
+
+        if not self.allow_backend_override:
+            disallowed_override = (
+                (req_backend is not None and str(req_backend) != self.tts_backend)
+                or req_url is not None
+                or req_model is not None
+                or req_api_key is not None
+            )
+            if disallowed_override:
+                return web.json_response(
+                    {
+                        "error": "TTS backend/url/model/api_key overrides are disabled on this server"
+                    },
+                    status=403,
+                )
+
+        backend = str(req_backend or self.tts_backend)
         voice = data.get("voice") or self.tts_voice
-        url = data.get("url") or self.tts_url
-        model = data.get("model") or self.tts_model
-        api_key = data.get("api_key") or self.tts_api_key
+        url = req_url or self.tts_url
+        model = req_model or self.tts_model
+        api_key = req_api_key or self.tts_api_key
 
         if data.get("character"):
             self.character = str(data["character"])
@@ -133,15 +179,17 @@ class AvatarServer:
         )
         try:
             result = await engine.synthesize(text)
-            audio_bytes = Path(result.audio_path).read_bytes()
-            sampler = AudioLipSyncSampler.from_file(result.audio_path)
-            mime = self._mime_for_suffix(Path(result.audio_path).suffix)
+            audio_path = Path(result.audio_path)
+            audio_bytes = audio_path.read_bytes()
+            sampler = AudioLipSyncSampler.from_file(audio_path)
+            suffix = audio_path.suffix or ".wav"
+            mime = self._mime_for_suffix(suffix)
 
             if self._player is not None:
-                self._player.load_file(result.audio_path)
-                self._player.play()
+                self._play_audio_bytes(audio_bytes, suffix)
 
             frames = sampler.to_json_frames()
+            audio_b64 = base64.b64encode(audio_bytes).decode("ascii")
             await self.broadcast(
                 {
                     "type": "speak",
@@ -150,7 +198,7 @@ class AvatarServer:
                     "expression": self.expression,
                     "duration": sampler.duration,
                     "mime": mime,
-                    "audio_base64": base64.b64encode(audio_bytes).decode("ascii"),
+                    "audio_base64": audio_b64,
                     "frames": frames,
                 }
             )
@@ -163,7 +211,7 @@ class AvatarServer:
                     "duration": round(sampler.duration, 3),
                     "frames": len(frames),
                     "mime": mime,
-                    "audio_base64": base64.b64encode(audio_bytes).decode("ascii"),
+                    "audio_base64": audio_b64,
                     "lipsync": frames,
                 }
             )
@@ -182,7 +230,16 @@ class AvatarServer:
                 data = await request.json()
                 raw_b64 = data.get("audio_base64", "")
                 audio_bytes = base64.b64decode(raw_b64)
-                suffix = "." + str(data.get("format", "wav")).lstrip(".")
+                fmt = str(data.get("format", "wav")).strip().lower().lstrip(".")
+                if fmt not in ALLOWED_AUDIO_FORMATS:
+                    return web.json_response(
+                        {
+                            "error": f"Unsupported audio format '{fmt}'. "
+                            f"Allowed: {', '.join(sorted(ALLOWED_AUDIO_FORMATS))}"
+                        },
+                        status=400,
+                    )
+                suffix = f".{fmt}"
                 if data.get("character"):
                     self.character = str(data["character"])
                 if data.get("expression"):
@@ -196,6 +253,8 @@ class AvatarServer:
                 suffix = ".mp3"
             elif "ogg" in content_type:
                 suffix = ".ogg"
+            elif "flac" in content_type:
+                suffix = ".flac"
 
         if not audio_bytes:
             return web.json_response({"error": "Empty audio payload"}, status=400)
@@ -208,8 +267,7 @@ class AvatarServer:
             sampler = AudioLipSyncSampler.from_file(tmp_path)
             mime = self._mime_for_suffix(suffix)
             if self._player is not None:
-                self._player.load_file(tmp_path)
-                self._player.play()
+                self._play_audio_bytes(audio_bytes, suffix)
 
             frames = sampler.to_json_frames()
             await self.broadcast(
@@ -235,8 +293,7 @@ class AvatarServer:
         except Exception as e:
             return web.json_response({"error": str(e)}, status=500)
         finally:
-            if not self.play_locally:
-                tmp_path.unlink(missing_ok=True)
+            tmp_path.unlink(missing_ok=True)
 
     async def handle_ws(self, request: web.Request) -> web.WebSocketResponse:
         ws = web.WebSocketResponse()
@@ -277,10 +334,17 @@ class AvatarServer:
         index_path = self.webgl_dir / "index.html"
         if index_path.exists():
             return web.FileResponse(index_path)
-        return web.Response(text="Liquid ASCII server running. POST /api/speak with {\"text\": \"Hello!\"}.")
+        return web.Response(
+            text='Liquid ASCII server running. POST /api/speak with {"text": "Hello!"}.'
+        )
+
+    async def _on_cleanup(self, _app: web.Application) -> None:
+        """Clean up local playback resources on server shutdown."""
+        self._cleanup_playback_temp()
 
     def create_app(self) -> web.Application:
-        app = web.Application(client_max_size=25 * 1024 * 1024)
+        app = web.Application(client_max_size=DEFAULT_CLIENT_MAX_SIZE_BYTES)
+        app.on_cleanup.append(self._on_cleanup)
         app.router.add_get("/", self.handle_index)
         app.router.add_get("/api/health", self.handle_health)
         app.router.add_post("/api/speak", self.handle_speak)
@@ -307,7 +371,7 @@ async def run_avatar_server(
 
     print(f"Liquid ASCII TTS/Lip-Sync Server listening on http://{host}:{port}")
     print(f"  WebGL Viewer : http://{host}:{port}/")
-    print(f"  Speak API    : POST http://{host}:{port}/api/speak  {{\"text\": \"Hello!\"}}")
+    print(f'  Speak API    : POST http://{host}:{port}/api/speak  {{"text": "Hello!"}}')
     print(f"  Audio API    : POST http://{host}:{port}/api/speak-audio")
     print(f"  WebSocket    : ws://{host}:{port}/ws")
     print("Press Ctrl+C to stop.")

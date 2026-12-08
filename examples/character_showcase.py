@@ -6,11 +6,11 @@ Shows how different proportions create instantly recognizable characters.
 """
 
 import time
+
 from src.model import CharacterHead
 from src.renderer import ASCIIShader, Camera, Raymarcher
 from src.renderer.quality import QualityLevel
 from src.terminal import Display
-
 
 # Character descriptions
 CHARACTER_INFO = {

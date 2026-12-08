@@ -114,7 +114,7 @@ class VoiceChatController:
         self.tts_engine = tts_engine
         self.voice = voice
         self.speech_queue: Queue[SpeechChunk] = Queue()
-        self.temp_files = []  # Track temp files for cleanup
+        self.temp_files: list[str] = []  # Track temp files for cleanup
 
     async def process_streaming_response(
         self, response_stream: AsyncIterator[str]

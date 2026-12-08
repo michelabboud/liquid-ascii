@@ -156,7 +156,7 @@ class InteractiveInputHandler:
             return InputEvent(InputCommand.QUIT)
 
         # Map key to command
-        key_str = key.name if key.is_sequence else str(key)
+        key_str = (key.name if key.is_sequence else str(key)) or ""
         command = self._key_map.get(key_str)
 
         if command:

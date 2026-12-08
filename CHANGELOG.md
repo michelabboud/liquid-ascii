@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.5.1] - 2026-12-08
+
+### Fixed
+- **Security (`--serve` / `AvatarServer`)**: Disabled caller-supplied `backend`/`url`/`model`/`api_key` overrides on `POST /api/speak` by default (`allow_backend_override=False`, returns HTTP 403), preventing SSRF and arbitrary local model path reads when bound beyond localhost.
+- **Security (`--serve` / `POST /api/speak-audio`)**: Enforced an audio format allowlist (`wav`, `mp3`, `ogg`, `flac`) on JSON uploads, returning HTTP 400 for invalid extensions.
+- **Security (`PresetManager`)**: Validated preset names and resolved paths strictly inside `presets_dir` across `save`, `load`, `delete`, and `exists` to prevent path traversal.
+- **Bug (`--serve --play-locally`)**: Eliminated temp-file deletion race in `handle_speak` and temp-file leak in `handle_speak_audio` by managing local playback audio through a single server-owned temp file cleaned on next playback and `app.on_cleanup`. Removed duplicate `base64.b64encode` work in `handle_speak`.
+- **Docker**: Copied `src/` before `uv pip install .` in the builder stage and copied `webgl/` into the runtime stage so `--serve` serves the WebGL2 viewer inside containers.
+- **CI, Lint & Types**: Fixed `mypy.ini` regex syntax and resolved all 35+ MyPy errors across `src/`; fixed all Ruff lint/format issues across the repository; removed contradictory `-Werror` + `--disable-warnings` flags in `pytest.ini`; made MyPy blocking in `.github/workflows/lint.yml`, switched CI installs to `uv pip install -e ".[dev]"`, and moved `pylint.yml` to manual `workflow_dispatch`.
+
 ## [0.5.0] - 2026-12-06
 
 ### Added

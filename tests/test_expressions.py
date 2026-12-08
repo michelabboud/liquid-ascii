@@ -242,16 +242,12 @@ class TestExpressionManager:
 
         # Blended values should be midpoint
         assert blended.smile_amount == (neutral.smile_amount + happy.smile_amount) / 2
-        assert (
-            blended.eyebrow_raise == (neutral.eyebrow_raise + happy.eyebrow_raise) / 2
-        )
+        assert blended.eyebrow_raise == (neutral.eyebrow_raise + happy.eyebrow_raise) / 2
 
     def test_set_custom_expression(self):
         """Can set custom expression."""
         manager = ExpressionManager()
-        custom = Expression(
-            name="custom", smile_amount=0.5, eyebrow_raise=0.3, duration=0.5
-        )
+        custom = Expression(name="custom", smile_amount=0.5, eyebrow_raise=0.3, duration=0.5)
         manager.set_custom_expression(custom, duration=0.2)
 
         assert manager.target_expression.name == "custom"
@@ -298,7 +294,6 @@ class TestExpressionManager:
         """Head tilt is interpolated during transition."""
         manager = ExpressionManager()
         neutral_tilt = EXPRESSIONS["neutral"].head_tilt
-        sad_tilt = EXPRESSIONS["sad"].head_tilt
 
         manager.set_expression("sad", duration=0.1)
         time.sleep(0.05)

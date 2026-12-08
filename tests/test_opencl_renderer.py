@@ -2,20 +2,19 @@
 Tests for PyOpenCL GPU renderer.
 """
 
+import importlib.util
+
 import pytest
 
 # Check if PyOpenCL is available
-try:
-    import pyopencl as cl
-    OPENCL_AVAILABLE = True
-except ImportError:
-    OPENCL_AVAILABLE = False
+OPENCL_AVAILABLE = importlib.util.find_spec("pyopencl") is not None
 
 
 @pytest.mark.skipif(not OPENCL_AVAILABLE, reason="PyOpenCL not installed")
 def test_opencl_import():
     """Test that OpenCL renderer module can be imported."""
     from src.renderer.opencl.cl_renderer import OpenCLRenderer
+
     assert OpenCLRenderer is not None
 
 
@@ -54,8 +53,8 @@ def test_get_best_opencl_device():
 @pytest.mark.skipif(not OPENCL_AVAILABLE, reason="PyOpenCL not installed")
 def test_opencl_renderer_creation():
     """Test OpenCL renderer can be created."""
+    from src.renderer import ASCIIShader, Camera
     from src.renderer.opencl.cl_renderer import OpenCLRenderer, get_best_opencl_device
-    from src.renderer import Camera, ASCIIShader
 
     device = get_best_opencl_device()
     if device is None:
@@ -84,9 +83,9 @@ def test_opencl_renderer_creation():
 @pytest.mark.skipif(not OPENCL_AVAILABLE, reason="PyOpenCL not installed")
 def test_opencl_render_frame():
     """Test rendering a frame with OpenCL."""
-    from src.renderer.opencl.cl_renderer import OpenCLRenderer, get_best_opencl_device
-    from src.renderer import Camera, ASCIIShader
     from src.model import CharacterHead
+    from src.renderer import ASCIIShader, Camera
+    from src.renderer.opencl.cl_renderer import OpenCLRenderer, get_best_opencl_device
 
     device = get_best_opencl_device()
     if device is None:
@@ -115,7 +114,7 @@ def test_opencl_render_frame():
     assert len(frame) > 0
 
     # Check dimensions (40 chars * 20 lines + 19 newlines)
-    lines = frame.split('\n')
+    lines = frame.split("\n")
     assert len(lines) == 20
     assert all(len(line) == 40 for line in lines)
 
@@ -123,8 +122,8 @@ def test_opencl_render_frame():
 @pytest.mark.skipif(not OPENCL_AVAILABLE, reason="PyOpenCL not installed")
 def test_opencl_cleanup():
     """Test OpenCL renderer cleanup."""
+    from src.renderer import ASCIIShader, Camera
     from src.renderer.opencl.cl_renderer import OpenCLRenderer, get_best_opencl_device
-    from src.renderer import Camera, ASCIIShader
 
     device = get_best_opencl_device()
     if device is None:

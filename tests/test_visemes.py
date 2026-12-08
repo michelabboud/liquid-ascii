@@ -7,8 +7,8 @@ from src.model.visemes import (
     RHUBARB_TO_VISEME,
     VISEME_SHAPES,
     Viseme,
-    VisemeCue,
     VisemeController,
+    VisemeCue,
     VisemeShape,
     simple_text_to_visemes,
 )

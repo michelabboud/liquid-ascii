@@ -8,6 +8,7 @@ support for colors, screen buffering, and keyboard input.
 import sys
 import time
 from collections.abc import Callable
+from typing import Any
 
 from .colors import (
     PRESET_SCHEMES,
@@ -47,7 +48,7 @@ class Display:
             color_scheme: Static color scheme (mutually exclusive with rainbow)
             rainbow: Rainbow color generator
         """
-        self._term = None
+        self._term: Any = None
         self._width = width
         self._height = height
         self.target_fps = target_fps
@@ -80,7 +81,7 @@ class Display:
         if self._width:
             return self._width
         self._init_terminal()
-        return self._term.width
+        return int(self._term.width)
 
     @property
     def height(self) -> int:
@@ -88,7 +89,7 @@ class Display:
         if self._height:
             return self._height
         self._init_terminal()
-        return self._term.height - 2  # Leave room for status
+        return int(self._term.height) - 2  # Leave room for status
 
     def get_size(self) -> tuple:
         """Get (width, height) tuple."""
@@ -147,7 +148,9 @@ class Display:
                     if self.color_mode != ColorMode.NONE and char.strip():
                         # Get color
                         color = self._get_color(col, row, len(line), len(lines), intensities)
-                        colored_line += rgb_to_ansi_escape(color.r, color.g, color.b, self.color_mode)
+                        colored_line += rgb_to_ansi_escape(
+                            color.r, color.g, color.b, self.color_mode
+                        )
                         colored_line += char
                         colored_line += reset_color()
                     else:
@@ -218,7 +221,7 @@ class Display:
 
     def run_loop(
         self,
-        update_fn: Callable[[float], str | tuple[str, object] | None],
+        update_fn: Callable[[float], str | tuple[Any, ...] | None],
         on_key: Callable[[str], bool] | None = None,
         show_fps: bool = True,
         handle_keys: bool = True,

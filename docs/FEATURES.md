@@ -39,11 +39,7 @@ This will test all quality levels and provide performance recommendations.
 ```python
 from src.renderer import Raymarcher, QualityLevel
 
-raymarcher = Raymarcher(
-    width=80,
-    height=40,
-    quality=QualityLevel.MEDIUM
-)
+raymarcher = Raymarcher(width=80, height=40, quality=QualityLevel.MEDIUM)
 
 # Change quality dynamically
 raymarcher.set_quality(QualityLevel.LOW)

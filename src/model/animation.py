@@ -56,20 +56,20 @@ def lerp(a: float, b: float, t: float) -> float:
 
 def ease_in(t: float, power: float = 2.0) -> float:
     """Ease in (slow start)."""
-    return t**power
+    return float(t**power)
 
 
 def ease_out(t: float, power: float = 2.0) -> float:
     """Ease out (slow end)."""
-    return 1 - (1 - t) ** power
+    return float(1 - (1 - t) ** power)
 
 
 def ease_in_out(t: float, power: float = 2.0) -> float:
     """Ease in and out (slow start and end)."""
     if t < 0.5:
-        return (2 ** (power - 1)) * (t**power)
+        return float((2 ** (power - 1)) * (t**power))
     else:
-        return 1 - ((-2 * t + 2) ** power) / 2
+        return float(1 - ((-2 * t + 2) ** power) / 2)
 
 
 def bounce_out(t: float) -> float:

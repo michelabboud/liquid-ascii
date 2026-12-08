@@ -296,7 +296,7 @@ import pygame
 ctx = moderngl.create_context()
 
 # Compile compute shader for raymarching
-compute_shader = ctx.compute_shader('''
+compute_shader = ctx.compute_shader("""
     #version 430
     layout (local_size_x = 16, local_size_y = 16) in;
 
@@ -306,7 +306,7 @@ compute_shader = ctx.compute_shader('''
         // ... raymarching ...
         imageStore(output_image, pixel, color);
     }
-''')
+""")
 
 # Render frame
 compute_shader.run(width // 16, height // 16)
@@ -846,6 +846,7 @@ def get_best_renderer():
     # For terminal/desktop
     try:
         import pyopencl as cl
+
         devices = cl.get_platforms()[0].get_devices()
         if devices:
             return OpenCLRenderer(devices[0])  # AMD/Intel/NVIDIA
@@ -854,6 +855,7 @@ def get_best_renderer():
 
     try:
         import moderngl
+
         ctx = moderngl.create_context()
         return ModernGLRenderer(ctx)  # OpenGL desktop
     except:

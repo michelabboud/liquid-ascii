@@ -9,6 +9,7 @@ import argparse
 import asyncio
 import sys
 from pathlib import Path
+from typing import Any
 
 from .audio import (
     AudioLipSyncSampler,
@@ -37,7 +38,7 @@ from .terminal import PRESET_SCHEMES, Display, EffectsCompositor
 from .tutor import TextTutor
 
 # Effect Presets
-EFFECT_PRESETS = {
+EFFECT_PRESETS: dict[str, dict[str, Any]] = {
     "cyberpunk": {
         "description": "Cyberpunk aesthetic with glitch and scanlines",
         "effects": {
@@ -219,8 +220,8 @@ def create_head_renderer(
                 platform_idx, device_idx = device
         else:
             # Parse device index (format: platform:device or just device)
-            if ':' in str(opencl_device_index):
-                platform_idx, device_idx = map(int, str(opencl_device_index).split(':'))
+            if ":" in str(opencl_device_index):
+                platform_idx, device_idx = map(int, str(opencl_device_index).split(":"))
             else:
                 platform_idx = 0
                 device_idx = opencl_device_index
@@ -453,12 +454,11 @@ def run_demo_mode(
 
     def _render_current() -> tuple[str, object]:
         use_feature_colors = (
-            not wireframe
-            and rainbow_mode is None
-            and not use_opencl
-            and compositor is None
+            not wireframe and rainbow_mode is None and not use_opencl and compositor is None
         )
-        scheme_obj = PRESET_SCHEMES.get(color_schemes[current_scheme_idx], PRESET_SCHEMES["default"])
+        scheme_obj = PRESET_SCHEMES.get(
+            color_schemes[current_scheme_idx], PRESET_SCHEMES["default"]
+        )
         frame = raymarcher.render_head(
             active_head,
             color_scheme=scheme_obj if use_feature_colors else None,
@@ -469,7 +469,9 @@ def run_demo_mode(
             edge_threshold=edge_threshold,
             edge_thickness=edge_thickness,
         )
-        intensities = None if (wireframe or use_feature_colors) else raymarcher.get_last_intensities()
+        intensities = (
+            None if (wireframe or use_feature_colors) else raymarcher.get_last_intensities()
+        )
         return frame, intensities
 
     def _status_text() -> str:
@@ -479,7 +481,9 @@ def run_demo_mode(
             return f"{character} | expr: {expr_cycle[expr_idx]}"
         if animate_mode == "talk":
             return f"{character} | talking animation"
-        expr_cur = head.get_current_expression() if hasattr(head, "get_current_expression") else None
+        expr_cur = (
+            head.get_current_expression() if hasattr(head, "get_current_expression") else None
+        )
         if expr_cur and expr_cur != "neutral":
             return f"{character} | expr: {expr_cur}"
         return f"{character} | {animate_mode}"
@@ -503,17 +507,29 @@ def run_demo_mode(
                 elif event.command == InputCommand.HELP:
                     input_handler.toggle_help()
                 elif event.command == InputCommand.TILT_UP:
-                    controller.head_tilt_x = max(-controller.max_tilt, controller.head_tilt_x - controller.tilt_speed)
+                    controller.head_tilt_x = max(
+                        -controller.max_tilt, controller.head_tilt_x - controller.tilt_speed
+                    )
                 elif event.command == InputCommand.TILT_DOWN:
-                    controller.head_tilt_x = min(controller.max_tilt, controller.head_tilt_x + controller.tilt_speed)
+                    controller.head_tilt_x = min(
+                        controller.max_tilt, controller.head_tilt_x + controller.tilt_speed
+                    )
                 elif event.command == InputCommand.TURN_LEFT:
-                    controller.head_tilt_y = max(-controller.max_tilt, controller.head_tilt_y - controller.tilt_speed)
+                    controller.head_tilt_y = max(
+                        -controller.max_tilt, controller.head_tilt_y - controller.tilt_speed
+                    )
                 elif event.command == InputCommand.TURN_RIGHT:
-                    controller.head_tilt_y = min(controller.max_tilt, controller.head_tilt_y + controller.tilt_speed)
+                    controller.head_tilt_y = min(
+                        controller.max_tilt, controller.head_tilt_y + controller.tilt_speed
+                    )
                 elif event.command == InputCommand.LEAN_LEFT:
-                    controller.head_tilt_z = max(-controller.max_tilt, controller.head_tilt_z - controller.tilt_speed)
+                    controller.head_tilt_z = max(
+                        -controller.max_tilt, controller.head_tilt_z - controller.tilt_speed
+                    )
                 elif event.command == InputCommand.LEAN_RIGHT:
-                    controller.head_tilt_z = min(controller.max_tilt, controller.head_tilt_z + controller.tilt_speed)
+                    controller.head_tilt_z = min(
+                        controller.max_tilt, controller.head_tilt_z + controller.tilt_speed
+                    )
                 elif event.command == InputCommand.CYCLE_COLOR_SCHEME:
                     current_scheme_idx = (current_scheme_idx + 1) % len(color_schemes)
                     display.set_color_scheme(color_schemes[current_scheme_idx])
@@ -576,7 +592,9 @@ def run_demo_mode(
 
     expr_info = f" with expression '{expression}'" if expression else ""
     interactive_info = " (interactive mode)" if interactive else ""
-    print(f"Starting {animate_mode} animation with character '{character}'{expr_info}{interactive_info}...")
+    print(
+        f"Starting {animate_mode} animation with character '{character}'{expr_info}{interactive_info}..."
+    )
     if interactive:
         print("Press 'H' for help, ESC or 'Q' to quit")
     else:
@@ -1103,13 +1121,16 @@ async def run_chat_mode(
     available_height = terminal_height - chat_ui_lines
 
     # Calculate optimal resolution with reduced height for chat UI
-    width, height = calculate_optimal_resolution(
-        terminal_width, available_height, margin=2
-    )
+    width, height = calculate_optimal_resolution(terminal_width, available_height, margin=2)
 
     head, raymarcher = create_head_renderer(
-        width, height, character, quality, lighting=lighting,
-        use_opencl=use_opencl, opencl_device_index=opencl_device_index
+        width,
+        height,
+        character,
+        quality,
+        lighting=lighting,
+        use_opencl=use_opencl,
+        opencl_device_index=opencl_device_index,
     )
     head.set_expression("neutral")
     display.set_color_scheme(color_scheme)
@@ -1153,7 +1174,7 @@ async def run_chat_mode(
     print()
 
     # Store conversation display
-    conversation_log = []
+    conversation_log: list[str] = []
 
     def render_frame_with_chat():
         """Render head with chat UI overlay."""
@@ -1351,7 +1372,9 @@ Rainbow modes: horizontal, vertical, radial, diagonal, wave, time
         action="store_true",
         help="Start HTTP/WebSocket TTS & WebGL lip-sync server (serves webgl/ + /api/speak + /ws)",
     )
-    parser.add_argument("--host", type=str, default="127.0.0.1", help="Server bind host (default: 127.0.0.1)")
+    parser.add_argument(
+        "--host", type=str, default="127.0.0.1", help="Server bind host (default: 127.0.0.1)"
+    )
     parser.add_argument("--port", type=int, default=8765, help="Server bind port (default: 8765)")
     parser.add_argument(
         "--play-locally",
@@ -1604,7 +1627,16 @@ Rainbow modes: horizontal, vertical, radial, diagonal, wave, time
     parser.add_argument(
         "--lighting",
         type=str,
-        choices=["default", "dramatic", "soft", "metallic", "flat", "noir", "cartoon", "subsurface"],
+        choices=[
+            "default",
+            "dramatic",
+            "soft",
+            "metallic",
+            "flat",
+            "noir",
+            "cartoon",
+            "subsurface",
+        ],
         default="default",
         help="Lighting preset for visual style (default: default)",
     )

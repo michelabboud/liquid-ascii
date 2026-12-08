@@ -10,9 +10,10 @@ import contextlib
 import os
 import tempfile
 from abc import ABC, abstractmethod
-from collections.abc import AsyncGenerator
+from collections.abc import AsyncGenerator, Coroutine
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
 
 @dataclass
@@ -165,7 +166,7 @@ class EdgeTTSEngine(TTSEngine):
             volume=self.volume,
         )
 
-        word_timings = []
+        word_timings: list[dict[str, Any]] = []
 
         with open(output_path, "wb") as f:
             async for chunk in communicate.stream():
@@ -261,7 +262,7 @@ class EdgeTTSEngine(TTSEngine):
             self.cleanup()
 
 
-def run_async(coro):
+def run_async[T](coro: Coroutine[Any, Any, T]) -> T:
     """Helper to run async code synchronously."""
     try:
         loop = asyncio.get_event_loop()
@@ -279,7 +280,7 @@ class SyncEdgeTTSEngine:
     Convenience class for non-async code.
     """
 
-    def __init__(self, **kwargs):
+    def __init__(self, **kwargs: Any) -> None:
         """Initialize with same args as EdgeTTSEngine."""
         self._engine = EdgeTTSEngine(**kwargs)
 
@@ -316,7 +317,18 @@ class OpenAICompatibleTTSEngine(TTSEngine):
     - OpenedAI-Speech, Speaches, Chatterbox, or any OpenAI-compatible TTS server
     """
 
-    DEFAULT_VOICES = ["alloy", "ash", "ballad", "coral", "echo", "fable", "nova", "onyx", "sage", "shimmer"]
+    DEFAULT_VOICES = [
+        "alloy",
+        "ash",
+        "ballad",
+        "coral",
+        "echo",
+        "fable",
+        "nova",
+        "onyx",
+        "sage",
+        "shimmer",
+    ]
 
     def __init__(
         self,
@@ -328,9 +340,13 @@ class OpenAICompatibleTTSEngine(TTSEngine):
     ):
         self.voice = voice or "alloy"
         self.model = model or "tts-1"
-        raw_url = (base_url or os.environ.get("TTS_API_URL") or "https://api.openai.com/v1").rstrip("/")
+        raw_url = (base_url or os.environ.get("TTS_API_URL") or "https://api.openai.com/v1").rstrip(
+            "/"
+        )
         self.endpoint = raw_url if raw_url.endswith("/audio/speech") else f"{raw_url}/audio/speech"
-        self.api_key = api_key or os.environ.get("OPENAI_API_KEY") or os.environ.get("TTS_API_KEY") or ""
+        self.api_key = (
+            api_key or os.environ.get("OPENAI_API_KEY") or os.environ.get("TTS_API_KEY") or ""
+        )
         self.response_format = response_format
         self._temp_dir = tempfile.mkdtemp(prefix="liquid_ascii_oai_tts_")
 
@@ -353,9 +369,10 @@ class OpenAICompatibleTTSEngine(TTSEngine):
             "response_format": ext,
         }
 
-        async with aiohttp.ClientSession() as session, session.post(
-            self.endpoint, json=payload, headers=headers
-        ) as resp:
+        async with (
+            aiohttp.ClientSession() as session,
+            session.post(self.endpoint, json=payload, headers=headers) as resp,
+        ):
             if resp.status >= 400:
                 err_text = await resp.text()
                 raise RuntimeError(f"TTS HTTP {resp.status} from {self.endpoint}: {err_text}")
@@ -375,7 +392,10 @@ class OpenAICompatibleTTSEngine(TTSEngine):
         return TTSResult(audio_path=output_path, duration=duration, text=text, voice=self.voice)
 
     async def list_voices(self) -> list[Voice]:
-        return [Voice(name=v.title(), short_name=v, gender="Neutral", locale="en-US") for v in self.DEFAULT_VOICES]
+        return [
+            Voice(name=v.title(), short_name=v, gender="Neutral", locale="en-US")
+            for v in self.DEFAULT_VOICES
+        ]
 
     def set_voice(self, voice_name: str):
         self.voice = voice_name
@@ -429,9 +449,10 @@ class ElevenLabsTTSEngine(TTSEngine):
         }
         payload = {"text": text, "model_id": self.model}
 
-        async with aiohttp.ClientSession() as session, session.post(
-            url, json=payload, headers=headers
-        ) as resp:
+        async with (
+            aiohttp.ClientSession() as session,
+            session.post(url, json=payload, headers=headers) as resp,
+        ):
             if resp.status >= 400:
                 err_text = await resp.text()
                 raise RuntimeError(f"ElevenLabs HTTP {resp.status}: {err_text}")
@@ -452,12 +473,19 @@ class ElevenLabsTTSEngine(TTSEngine):
 
     async def list_voices(self) -> list[Voice]:
         if not self.api_key:
-            return [Voice(name="Rachel", short_name=self.DEFAULT_VOICE_ID, gender="Female", locale="en-US")]
+            return [
+                Voice(
+                    name="Rachel", short_name=self.DEFAULT_VOICE_ID, gender="Female", locale="en-US"
+                )
+            ]
         import aiohttp
 
-        async with aiohttp.ClientSession() as session, session.get(
-            "https://api.elevenlabs.io/v1/voices", headers={"xi-api-key": self.api_key}
-        ) as resp:
+        async with (
+            aiohttp.ClientSession() as session,
+            session.get(
+                "https://api.elevenlabs.io/v1/voices", headers={"xi-api-key": self.api_key}
+            ) as resp,
+        ):
             if resp.status >= 400:
                 return []
             data = await resp.json()
@@ -496,9 +524,10 @@ class EspeakTTSEngine(TTSEngine):
     def __init__(self, voice: str = "en", speed: int = 160, pitch: int = 50):
         import shutil
 
-        self._bin = shutil.which("espeak-ng") or shutil.which("espeak")
-        if not self._bin:
+        binary = shutil.which("espeak-ng") or shutil.which("espeak")
+        if not binary:
             raise RuntimeError("Neither 'espeak-ng' nor 'espeak' found in PATH.")
+        self._bin: str = binary
         self.voice = voice or "en"
         self.speed = speed
         self.pitch = pitch
@@ -565,12 +594,15 @@ class PiperTTSEngine(TTSEngine):
     def __init__(self, model: str | None = None):
         import shutil
 
-        self._bin = shutil.which("piper")
-        if not self._bin:
+        binary = shutil.which("piper")
+        if not binary:
             raise RuntimeError("'piper' binary not found in PATH.")
+        self._bin: str = binary
         self.model = model or os.environ.get("PIPER_MODEL") or ""
         if not self.model:
-            raise RuntimeError("Piper model path required (--tts-model /path/to/voice.onnx or PIPER_MODEL).")
+            raise RuntimeError(
+                "Piper model path required (--tts-model /path/to/voice.onnx or PIPER_MODEL)."
+            )
         self._temp_dir = tempfile.mkdtemp(prefix="liquid_ascii_piper_")
 
     async def synthesize(self, text: str, output_path: Path | None = None) -> TTSResult:
@@ -596,10 +628,16 @@ class PiperTTSEngine(TTSEngine):
 
         samples, sr = load_audio_pcm(output_path)
         duration = len(samples) / max(sr, 1)
-        return TTSResult(audio_path=output_path, duration=duration, text=text, voice=Path(self.model).stem)
+        return TTSResult(
+            audio_path=output_path, duration=duration, text=text, voice=Path(self.model).stem
+        )
 
     async def list_voices(self) -> list[Voice]:
-        return [Voice(name=Path(self.model).stem, short_name=self.model, gender="Neural", locale="local")]
+        return [
+            Voice(
+                name=Path(self.model).stem, short_name=self.model, gender="Neural", locale="local"
+            )
+        ]
 
     def set_voice(self, voice_name: str):
         self.model = voice_name

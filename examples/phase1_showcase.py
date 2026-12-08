@@ -11,8 +11,9 @@ This is a comprehensive demonstration of character differentiation.
 """
 
 import time
+
 from src.model import CharacterHead
-from src.renderer import ASCIIShader, Camera, Raymarcher, LIGHTING_PRESETS
+from src.renderer import LIGHTING_PRESETS, ASCIIShader, Camera, Raymarcher
 from src.renderer.quality import QualityLevel
 from src.terminal import Display
 
@@ -60,7 +61,10 @@ def main():
 
             shader = ASCIIShader()
             raymarcher = Raymarcher(
-                width=width, height=height, camera=camera, shader=shader,
+                width=width,
+                height=height,
+                camera=camera,
+                shader=shader,
                 quality=QualityLevel.MEDIUM,
             )
 
@@ -88,7 +92,10 @@ def main():
 
             shader = ASCIIShader(lighting_preset=preset_name)
             raymarcher = Raymarcher(
-                width=width, height=height, camera=camera, shader=shader,
+                width=width,
+                height=height,
+                camera=camera,
+                shader=shader,
                 quality=QualityLevel.MEDIUM,
             )
 
@@ -118,12 +125,12 @@ def main():
         for cel_shading, cel_bands, desc in settings:
             display.clear()
 
-            shader = ASCIIShader(
-                cel_shading=cel_shading,
-                cel_bands=cel_bands if cel_bands else 3
-            )
+            shader = ASCIIShader(cel_shading=cel_shading, cel_bands=cel_bands if cel_bands else 3)
             raymarcher = Raymarcher(
-                width=width, height=height, camera=camera, shader=shader,
+                width=width,
+                height=height,
+                camera=camera,
+                shader=shader,
                 quality=QualityLevel.MEDIUM,
             )
 
@@ -153,7 +160,10 @@ def main():
 
         shader = ASCIIShader(lighting_preset="dramatic")
         raymarcher = Raymarcher(
-            width=width, height=height, camera=camera, shader=shader,
+            width=width,
+            height=height,
+            camera=camera,
+            shader=shader,
             quality=QualityLevel.MEDIUM,
         )
 
@@ -186,13 +196,12 @@ def main():
         for char_name, lighting, cel, bands, desc in combinations:
             display.clear()
 
-            shader = ASCIIShader(
-                lighting_preset=lighting,
-                cel_shading=cel,
-                cel_bands=bands
-            )
+            shader = ASCIIShader(lighting_preset=lighting, cel_shading=cel, cel_bands=bands)
             raymarcher = Raymarcher(
-                width=width, height=height, camera=camera, shader=shader,
+                width=width,
+                height=height,
+                camera=camera,
+                shader=shader,
                 quality=QualityLevel.MEDIUM,
             )
 

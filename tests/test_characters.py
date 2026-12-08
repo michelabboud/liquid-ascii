@@ -62,8 +62,8 @@ class TestCharacterPresets:
         # Sample characters with intentionally different designs
         chars_to_test = [
             ("default", "robot"),  # Robot has cubic proportions
-            ("alien", "baby"),     # Alien is tall, baby is spherical
-            ("cyclops", "fish"),   # Cyclops has 1 eye, fish has side eyes
+            ("alien", "baby"),  # Alien is tall, baby is spherical
+            ("cyclops", "fish"),  # Cyclops has 1 eye, fish has side eyes
         ]
 
         for char1_name, char2_name in chars_to_test:
@@ -205,8 +205,16 @@ class TestCharacterRendering:
         from src.renderer.quality import QualityLevel
 
         characters = [
-            "default", "robot", "alien", "baby", "monster",
-            "cyclops", "fish", "square", "skull", "elder",
+            "default",
+            "robot",
+            "alien",
+            "baby",
+            "monster",
+            "cyclops",
+            "fish",
+            "square",
+            "skull",
+            "elder",
         ]
 
         camera = Camera(position=(0, 0, 3.8), target=(0, 0, 0))
@@ -245,8 +253,22 @@ class TestCharacterRendering:
         )
 
         characters = [
-            "default", "round", "tall", "wide", "robot", "cute", "alien", "cat",
-            "dog", "baby", "elder", "skull", "monster", "cyclops", "fish", "square",
+            "default",
+            "round",
+            "tall",
+            "wide",
+            "robot",
+            "cute",
+            "alien",
+            "cat",
+            "dog",
+            "baby",
+            "elder",
+            "skull",
+            "monster",
+            "cyclops",
+            "fish",
+            "square",
         ]
         frames = {}
         for name in characters:
@@ -262,7 +284,9 @@ class TestCharacterRendering:
         from src.renderer.quality import QualityLevel
 
         camera = Camera(position=(0, 0, 3.8), target=(0, 0, 0))
-        raymarcher = Raymarcher(width=48, height=24, camera=camera, shader=ASCIIShader(), quality=QualityLevel.MEDIUM)
+        raymarcher = Raymarcher(
+            width=48, height=24, camera=camera, shader=ASCIIShader(), quality=QualityLevel.MEDIUM
+        )
 
         rendered = {}
         for expr in ["neutral", "happy", "angry", "surprised", "wink"]:
@@ -286,7 +310,9 @@ class TestCharacterRendering:
         """Active gestures should update head_tilt_x/y/z on HeadState."""
         import time as _time
 
-        head = CharacterHead("default", enable_idle_animation=False, enable_expressions=False, enable_gestures=True)
+        head = CharacterHead(
+            "default", enable_idle_animation=False, enable_expressions=False, enable_gestures=True
+        )
         head.gesture_controller.nod(duration=1.0, intensity=1.0)
         _time.sleep(0.05)
         head.update(0.05)
@@ -294,14 +320,15 @@ class TestCharacterRendering:
 
     def test_feature_coloring_follows_head_rotation(self):
         """Feature classification must transform points identically to the SDF."""
-        from src.model.head import FacialFeature
         from src.renderer import ASCIIShader, Camera, Raymarcher
         from src.terminal.colors import PRESET_SCHEMES
 
         head = CharacterHead("default", enable_idle_animation=False)
         head.set_head_tilt(y=0.35)
         sdf_feat = head.get_sdf_with_features()
-        rm = Raymarcher(width=44, height=22, camera=Camera(position=(0, 0, 3.8)), shader=ASCIIShader())
+        rm = Raymarcher(
+            width=44, height=22, camera=Camera(position=(0, 0, 3.8)), shader=ASCIIShader()
+        )
         colored = rm.render_frame_with_features(sdf_feat, PRESET_SCHEMES["default"])
         # Must render eye & mouth ANSI colors on the rotated face
         eye_rgb = PRESET_SCHEMES["default"].eye_color
@@ -315,7 +342,13 @@ class TestCharacterRendering:
         from src.renderer.quality import QualityLevel
 
         head = CharacterHead("cat", enable_idle_animation=True)
-        rm = Raymarcher(width=44, height=22, camera=Camera(position=(0, 0, 3.8)), shader=ASCIIShader(), quality=QualityLevel.MEDIUM)
+        rm = Raymarcher(
+            width=44,
+            height=22,
+            camera=Camera(position=(0, 0, 3.8)),
+            shader=ASCIIShader(),
+            quality=QualityLevel.MEDIUM,
+        )
 
         frame_t0 = rm.render_frame(head.get_sdf())
         head.update(1.2)
@@ -328,8 +361,19 @@ class TestCharacterRendering:
         from src.renderer import ASCIIShader, Camera, Raymarcher
         from src.renderer.quality import QualityLevel
 
-        morph = MorphingHead(characters=["cat", "robot"], hold_duration=0.5, morph_duration=1.0, enable_idle_animation=False)
-        rm = Raymarcher(width=44, height=22, camera=Camera(position=(0, 0, 3.8)), shader=ASCIIShader(), quality=QualityLevel.MEDIUM)
+        morph = MorphingHead(
+            characters=["cat", "robot"],
+            hold_duration=0.5,
+            morph_duration=1.0,
+            enable_idle_animation=False,
+        )
+        rm = Raymarcher(
+            width=44,
+            height=22,
+            camera=Camera(position=(0, 0, 3.8)),
+            shader=ASCIIShader(),
+            quality=QualityLevel.MEDIUM,
+        )
 
         frame_start = rm.render_frame(morph.get_sdf())
         morph.update(1.0)  # Mid-morph (50% cat -> robot)

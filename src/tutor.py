@@ -208,11 +208,11 @@ class TextTutor:
     Reads text and markdown files aloud with the animated head.
     """
 
-    def __init__(self):
+    def __init__(self) -> None:
         """Initialize the tutor."""
         self._parser = MarkdownParser()
         self._segments: list[TutorSegment] = []
-        self._current_segment_idx = 0
+        self._current_segment_idx: int = 0
 
     def load_file(self, file_path: Path) -> list[TutorSegment]:
         """

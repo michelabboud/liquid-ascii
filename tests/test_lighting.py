@@ -5,7 +5,7 @@ Tests for lighting presets and lighting calculations.
 import numpy as np
 import pytest
 
-from src.renderer import ASCIIShader, LIGHTING_PRESETS
+from src.renderer import LIGHTING_PRESETS, ASCIIShader
 
 
 class TestLightingPresets:

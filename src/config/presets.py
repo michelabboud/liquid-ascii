@@ -32,6 +32,18 @@ class PresetManager:
         # Create directory if it doesn't exist
         self.presets_dir.mkdir(parents=True, exist_ok=True)
 
+    def _resolve_preset_path(self, name: str) -> Path:
+        """Validate preset name and resolve its path strictly inside presets_dir."""
+        if not name or not name.replace("-", "").replace("_", "").isalnum():
+            raise ValueError(
+                f"Invalid preset name: {name}. Use alphanumeric characters, dashes, and underscores only."
+            )
+        base = self.presets_dir.resolve()
+        preset_path = (base / f"{name}.json").resolve()
+        if preset_path.parent != base:
+            raise ValueError(f"Invalid preset name: {name}")
+        return preset_path
+
     def save(self, name: str, config: AppConfig, description: str | None = None):
         """
         Save a configuration preset.
@@ -44,13 +56,7 @@ class PresetManager:
         Raises:
             ValueError: If preset name is invalid
         """
-        # Validate preset name
-        if not name or not name.replace("-", "").replace("_", "").isalnum():
-            raise ValueError(
-                f"Invalid preset name: {name}. Use alphanumeric characters, dashes, and underscores only."
-            )
-
-        preset_path = self.presets_dir / f"{name}.json"
+        preset_path = self._resolve_preset_path(name)
 
         preset_data = {
             "name": name,
@@ -72,9 +78,10 @@ class PresetManager:
             Loaded configuration
 
         Raises:
+            ValueError: If preset name is invalid
             FileNotFoundError: If preset doesn't exist
         """
-        preset_path = self.presets_dir / f"{name}.json"
+        preset_path = self._resolve_preset_path(name)
 
         if not preset_path.exists():
             raise FileNotFoundError(f"Preset not found: {name}")
@@ -118,9 +125,10 @@ class PresetManager:
             name: Preset name
 
         Raises:
+            ValueError: If preset name is invalid
             FileNotFoundError: If preset doesn't exist
         """
-        preset_path = self.presets_dir / f"{name}.json"
+        preset_path = self._resolve_preset_path(name)
 
         if not preset_path.exists():
             raise FileNotFoundError(f"Preset not found: {name}")
@@ -136,8 +144,11 @@ class PresetManager:
 
         Returns:
             True if preset exists
+
+        Raises:
+            ValueError: If preset name is invalid
         """
-        preset_path = self.presets_dir / f"{name}.json"
+        preset_path = self._resolve_preset_path(name)
         return preset_path.exists()
 
 

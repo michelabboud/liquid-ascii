@@ -15,7 +15,7 @@ from .sdf import (
     sdf_torus,
     sdf_union,
 )
-from .shading import ASCIIShader, LIGHTING_PRESETS
+from .shading import LIGHTING_PRESETS, ASCIIShader
 
 __all__ = [
     "sdf_sphere",

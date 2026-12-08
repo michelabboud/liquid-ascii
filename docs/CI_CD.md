@@ -250,6 +250,7 @@ Pre-commit hooks configuration.
 # tests/test_myfeature.py
 import pytest
 
+
 def test_my_feature():
     """Test my new feature."""
     result = my_feature()

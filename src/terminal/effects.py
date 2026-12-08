@@ -320,15 +320,15 @@ class MatrixRainEffect:
     def update(self, dt: float):
         """Update rain positions."""
         for x in range(self.width):
-            if self.columns[x] is None:
+            pos = self.columns[x]
+            if pos is None:
                 # Maybe start new rain in this column
                 if random.random() < self.density * dt:
                     self.columns[x] = 0
             else:
                 # Advance rain
-                self.columns[x] += int(30 * dt)  # Fall speed
-                if self.columns[x] >= self.height:
-                    self.columns[x] = None
+                next_pos = pos + int(30 * dt)  # Fall speed
+                self.columns[x] = None if next_pos >= self.height else next_pos
 
     def render(self, frame: list[list[str]]) -> list[list[str]]:
         """Render matrix rain."""

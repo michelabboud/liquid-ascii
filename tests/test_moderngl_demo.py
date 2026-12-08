@@ -2,13 +2,15 @@
 Tests for ModernGL desktop renderer demo.
 """
 
-import pytest
 from pathlib import Path
+
+import pytest
 
 # Check if ModernGL is available
 try:
     import moderngl
     import moderngl_window
+
     MODERNGL_AVAILABLE = True
 except ImportError:
     MODERNGL_AVAILABLE = False

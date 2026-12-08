@@ -1,12 +1,12 @@
 # Progress
 
-Current version: `0.5.0`
+Current version: `0.5.1`
 Active plan: [docs/plans/2026-12-08-repo-improvements.md](docs/plans/2026-12-08-repo-improvements.md)
 
 ## Status
 
 - [x] Repo structure baseline (`VERSION`, `PLAN.md`, `PROGRESS.md`, `HANDOFF.md`, `BACKLOG.md`, `.env.example`)
-- [ ] Task 1: Fix CI/Ruff/MyPy gates, `--serve` bugs & security hardening, `PresetManager` validation, `Dockerfile`, `pytest.ini`
+- [x] Task 1 (`0.5.1`): Fix CI/Ruff/MyPy gates, `--serve` bugs & security hardening, `PresetManager` validation, `Dockerfile`, `pytest.ini`
 - [ ] Task 2: Repackage `src` → `src/liquid_ascii/` layout + ADR + consolidate dependency installs
 - [ ] Task 3: Split `main.py` into `cli.py` + `modes/`, unify voice chat TTS/lip-sync, add character preset parity check
 - [ ] Task 4: Close test coverage gap across CLI, server, config, chat, tutor, display/effects

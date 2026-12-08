@@ -1,15 +1,11 @@
 """Tests for color system and schemes."""
 
-import time
-
-import pytest
-
 from src.terminal.colors import (
+    PRESET_SCHEMES,
     RGB,
     ColorMode,
     ColorScheme,
     GradientColors,
-    PRESET_SCHEMES,
     RainbowColors,
     reset_color,
     rgb_to_ansi_256,
@@ -220,9 +216,7 @@ class TestRainbowColors:
 
     def test_rainbow_custom_params(self):
         """RainbowColors accepts custom parameters."""
-        rainbow = RainbowColors(
-            speed=2.0, saturation=0.8, brightness=0.9, mode="vertical"
-        )
+        rainbow = RainbowColors(speed=2.0, saturation=0.8, brightness=0.9, mode="vertical")
         assert rainbow.speed == 2.0
         assert rainbow.saturation == 0.8
         assert rainbow.brightness == 0.9

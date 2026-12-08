@@ -35,7 +35,7 @@ class LLMBackend(ABC):
         pass
 
     @abstractmethod
-    async def stream_generate(
+    def stream_generate(
         self, messages: list[dict[str, str]], temperature: float = 0.7, max_tokens: int = 500
     ) -> AsyncIterator[str]:
         """
@@ -96,7 +96,7 @@ class OllamaBackend(LLMBackend):
                 ) as response:
                     if response.status == 200:
                         data = await response.json()
-                        return data["message"]["content"]
+                        return str(data["message"]["content"])
                     else:
                         error_text = await response.text()
                         raise Exception(f"Ollama API error: {response.status} - {error_text}")
@@ -196,7 +196,7 @@ class OpenAIBackend(LLMBackend):
                 ) as response:
                     if response.status == 200:
                         data = await response.json()
-                        return data["choices"][0]["message"]["content"]
+                        return str(data["choices"][0]["message"]["content"])
                     else:
                         error_text = await response.text()
                         raise Exception(f"OpenAI API error: {response.status} - {error_text}")

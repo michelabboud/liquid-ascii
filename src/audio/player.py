@@ -15,6 +15,7 @@ import time
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 
@@ -65,9 +66,7 @@ def load_audio_pcm(file_path: Path | str) -> tuple[np.ndarray, int]:
     if data is None:
         ffmpeg = shutil.which("ffmpeg")
         if not ffmpeg:
-            raise RuntimeError(
-                f"Could not decode {path.name}. Install 'soundfile' or 'ffmpeg'."
-            )
+            raise RuntimeError(f"Could not decode {path.name}. Install 'soundfile' or 'ffmpeg'.")
         with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as tmp:
             tmp_path = Path(tmp.name)
         try:
@@ -125,7 +124,7 @@ class AudioPlayer:
         self._temp_wav_path: Path | None = None
         self._state = PlaybackState()
         self._position_lock = threading.Lock()
-        self._stream = None
+        self._stream: Any = None
         self._proc: subprocess.Popen | None = None
         self._play_start_mono: float | None = None
         self._frame_index = 0
@@ -233,7 +232,11 @@ class AudioPlayer:
         play_target = self._loaded_path
 
         # paplay / aplay need WAV if original was MP3
-        if player_cmd in ("paplay", "aplay") and play_target and play_target.suffix.lower() != ".wav":
+        if (
+            player_cmd in ("paplay", "aplay")
+            and play_target
+            and play_target.suffix.lower() != ".wav"
+        ):
             play_target = self._write_temp_wav()
 
         self._play_start_mono = time.monotonic()
@@ -256,6 +259,8 @@ class AudioPlayer:
             self._temp_wav_path.unlink(missing_ok=True)
         with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as tmp:
             self._temp_wav_path = Path(tmp.name)
+        if self._audio_data is None:
+            raise RuntimeError("No audio loaded. Call load_file() first.")
         pcm16 = np.clip(self._audio_data * 32767.0, -32768, 32767).astype(np.int16)
         wavfile.write(str(self._temp_wav_path), self._sample_rate, pcm16)
         return self._temp_wav_path
@@ -375,7 +380,7 @@ class SyncAudioPlayer:
     Simple synchronous audio player for basic use cases.
     """
 
-    def __init__(self):
+    def __init__(self) -> None:
         self._start_time: float | None = None
         self._duration: float = 0.0
         self._is_playing: bool = False

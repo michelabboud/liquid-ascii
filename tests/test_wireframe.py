@@ -87,14 +87,10 @@ class TestWireframeRendering:
         sdf = self.head.get_sdf()
 
         # Thickness 1 (normal)
-        frame_thin = self.raymarcher.render_frame_wireframe(
-            sdf, edge_thickness=1, edge_char="#"
-        )
+        frame_thin = self.raymarcher.render_frame_wireframe(sdf, edge_thickness=1, edge_char="#")
 
         # Thickness 2 (thicker)
-        frame_thick = self.raymarcher.render_frame_wireframe(
-            sdf, edge_thickness=2, edge_char="#"
-        )
+        frame_thick = self.raymarcher.render_frame_wireframe(sdf, edge_thickness=2, edge_char="#")
 
         # Thicker version should have more edge characters
         thin_edge_count = frame_thin.count("#")
@@ -132,9 +128,7 @@ class TestWireframeRendering:
         normals = normals / np.maximum(norms, 1e-10)
 
         # Detect edges
-        edge_mask = self.raymarcher._detect_edges(
-            hit_mask, normals, hit_points
-        )
+        edge_mask = self.raymarcher._detect_edges(hit_mask, normals, hit_points)
 
         # Should return a boolean mask of correct shape
         assert edge_mask.shape == (10, 10)
@@ -155,6 +149,7 @@ class TestWireframeRendering:
 
     def test_wireframe_no_crash_on_empty_scene(self):
         """Wireframe should handle scenes with no geometry gracefully."""
+
         # Create an SDF that returns high distance everywhere (no geometry)
         def empty_sdf(p):
             return 1000.0
@@ -217,9 +212,7 @@ class TestEdgeDetection:
             quality=QualityLevel.LOW,
         )
 
-        edge_mask = raymarcher._detect_edges(
-            hit_mask, normals, hit_points, normal_threshold=0.5
-        )
+        edge_mask = raymarcher._detect_edges(hit_mask, normals, hit_points, normal_threshold=0.5)
 
         # Should detect edges at the discontinuity (x=5)
         assert np.any(edge_mask[:, 4:6])

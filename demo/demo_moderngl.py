@@ -11,9 +11,10 @@ import time
 from pathlib import Path
 
 try:
-    import moderngl
+    import moderngl  # noqa: F401
     import moderngl_window as mglw
     from moderngl_window import geometry
+
     MODERNGL_AVAILABLE = True
 except ImportError:
     MODERNGL_AVAILABLE = False
@@ -24,7 +25,7 @@ except ImportError:
 # Add src to path
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
-from src.model.head import CharacterHead, HeadGeometry
+from src.model.head import CharacterHead
 
 
 class LiquidASCIIWindow(mglw.WindowConfig):
@@ -95,8 +96,7 @@ class LiquidASCIIWindow(mglw.WindowConfig):
 
         # Create shader program
         self.program = self.ctx.program(
-            vertex_shader=vertex_source,
-            fragment_shader=fragment_source
+            vertex_shader=vertex_source, fragment_shader=fragment_source
         )
 
     def render(self, time_val: float, frametime: float):
@@ -112,41 +112,41 @@ class LiquidASCIIWindow(mglw.WindowConfig):
         cam_z = self.camera_distance
 
         # Set uniforms
-        self.program['u_time'].value = time_val
-        self.program['u_resolution'].value = self.window_size
+        self.program["u_time"].value = time_val
+        self.program["u_resolution"].value = self.window_size
 
         # Camera
-        self.program['u_camera_pos'].value = (cam_x, cam_y, cam_z)
-        self.program['u_camera_target'].value = (0.0, 0.0, 0.0)
-        self.program['u_camera_fov'].value = self.camera_fov * 3.14159 / 180.0
+        self.program["u_camera_pos"].value = (cam_x, cam_y, cam_z)
+        self.program["u_camera_target"].value = (0.0, 0.0, 0.0)
+        self.program["u_camera_fov"].value = self.camera_fov * 3.14159 / 180.0
 
         # Character geometry
-        self.program['u_head_radii'].value = self.geom.head_radii
-        self.program['u_eye_socket_radius'].value = self.geom.eye_socket_radius
-        self.program['u_eyeball_radius'].value = self.geom.eyeball_radius
-        self.program['u_eye_separation'].value = self.geom.eye_separation
-        self.program['u_eye_height'].value = self.geom.eye_height
-        self.program['u_eye_depth'].value = self.geom.eye_depth
-        self.program['u_pupil_radius'].value = self.geom.pupil_radius
-        self.program['u_mouth_y'].value = self.geom.mouth_y
-        self.program['u_mouth_openness'].value = self.head.state.mouth_openness
-        self.program['u_mouth_width'].value = self.geom.mouth_width_base
-        self.program['u_nose_length'].value = self.geom.nose_length
-        self.program['u_eye_socket_smooth'].value = self.geom.eye_socket_smooth
-        self.program['u_eyeball_smooth'].value = self.geom.eyeball_smooth
-        self.program['u_mouth_smooth'].value = self.geom.mouth_smooth
-        self.program['u_nose_smooth'].value = self.geom.nose_smooth
+        self.program["u_head_radii"].value = self.geom.head_radii
+        self.program["u_eye_socket_radius"].value = self.geom.eye_socket_radius
+        self.program["u_eyeball_radius"].value = self.geom.eyeball_radius
+        self.program["u_eye_separation"].value = self.geom.eye_separation
+        self.program["u_eye_height"].value = self.geom.eye_height
+        self.program["u_eye_depth"].value = self.geom.eye_depth
+        self.program["u_pupil_radius"].value = self.geom.pupil_radius
+        self.program["u_mouth_y"].value = self.geom.mouth_y
+        self.program["u_mouth_openness"].value = self.head.state.mouth_openness
+        self.program["u_mouth_width"].value = self.geom.mouth_width_base
+        self.program["u_nose_length"].value = self.geom.nose_length
+        self.program["u_eye_socket_smooth"].value = self.geom.eye_socket_smooth
+        self.program["u_eyeball_smooth"].value = self.geom.eyeball_smooth
+        self.program["u_mouth_smooth"].value = self.geom.mouth_smooth
+        self.program["u_nose_smooth"].value = self.geom.nose_smooth
 
         # Lighting
-        self.program['u_light_dir'].value = (-0.5, 0.8, 1.0)
-        self.program['u_ambient'].value = self.ambient
-        self.program['u_diffuse'].value = self.diffuse
-        self.program['u_specular'].value = self.specular
-        self.program['u_specular_power'].value = self.specular_power
+        self.program["u_light_dir"].value = (-0.5, 0.8, 1.0)
+        self.program["u_ambient"].value = self.ambient
+        self.program["u_diffuse"].value = self.diffuse
+        self.program["u_specular"].value = self.specular
+        self.program["u_specular_power"].value = self.specular_power
 
         # Cel-shading
-        self.program['u_cel_shading'].value = 1 if self.cel_shading else 0
-        self.program['u_cel_bands'].value = self.cel_bands
+        self.program["u_cel_shading"].value = 1 if self.cel_shading else 0
+        self.program["u_cel_bands"].value = self.cel_bands
 
         # Render fullscreen quad
         self.quad.render(self.program)

@@ -46,7 +46,8 @@ def normalize(v: Vec3) -> np.ndarray:
 def normalize_vec(v: np.ndarray) -> np.ndarray:
     """Normalize an array of vectors of shape (..., D)."""
     lens = np.sqrt(np.sum(v * v, axis=-1, keepdims=True))
-    return v / np.maximum(lens, 1e-10)
+    res: np.ndarray = v / np.maximum(lens, 1e-10)
+    return res
 
 
 # =============================================================================
@@ -163,7 +164,8 @@ def sdf_torus_vec(
     else:  # y
         ring = np.sqrt(q[..., 0] ** 2 + q[..., 2] ** 2) - R
         axial = q[..., 1]
-    return np.sqrt(ring * ring + axial * axial) - r
+    res: np.ndarray = np.sqrt(ring * ring + axial * axial) - r
+    return res
 
 
 def sdf_capsule(p: Vec3, a: Vec3 = (0, -0.5, 0), b: Vec3 = (0, 0.5, 0), r: float = 0.2) -> float:
@@ -226,9 +228,7 @@ def sdf_round_cone(p: Vec3, a: Vec3, b: Vec3, r1: float, r2: float) -> float:
     return float((np.sqrt(x2 * a2 * il2) + y * rr) * il2 - r1)
 
 
-def sdf_round_cone_vec(
-    p: np.ndarray, a: Vec3, b: Vec3, r1: float, r2: float
-) -> np.ndarray:
+def sdf_round_cone_vec(p: np.ndarray, a: Vec3, b: Vec3, r1: float, r2: float) -> np.ndarray:
     """Vectorized exact round-cone (tapered capsule) SDF (Inigo Quilez)."""
     a_arr = _to_array(a)
     b_arr = _to_array(b)
@@ -278,7 +278,8 @@ def sdf_cylinder_vec(
     dy = np.abs(q[..., 1]) - height
     outside = np.sqrt(np.maximum(dx, 0.0) ** 2 + np.maximum(dy, 0.0) ** 2)
     inside = np.minimum(np.maximum(dx, dy), 0.0)
-    return outside + inside
+    res: np.ndarray = outside + inside
+    return res
 
 
 # =============================================================================
@@ -293,7 +294,8 @@ def sdf_union(d1: float, d2: float) -> float:
 
 def sdf_union_vec(d1: np.ndarray, d2: np.ndarray) -> np.ndarray:
     """Vectorized sharp union."""
-    return np.minimum(d1, d2)
+    res: np.ndarray = np.minimum(d1, d2)
+    return res
 
 
 def sdf_subtraction(d1: float, d2: float) -> float:
@@ -303,7 +305,8 @@ def sdf_subtraction(d1: float, d2: float) -> float:
 
 def sdf_subtraction_vec(d1: np.ndarray, d2: np.ndarray) -> np.ndarray:
     """Vectorized sharp subtraction (carve d1 from d2)."""
-    return np.maximum(-d1, d2)
+    res: np.ndarray = np.maximum(-d1, d2)
+    return res
 
 
 def sdf_intersection(d1: float, d2: float) -> float:
@@ -313,7 +316,8 @@ def sdf_intersection(d1: float, d2: float) -> float:
 
 def sdf_intersection_vec(d1: np.ndarray, d2: np.ndarray) -> np.ndarray:
     """Vectorized sharp intersection."""
-    return np.maximum(d1, d2)
+    res: np.ndarray = np.maximum(d1, d2)
+    return res
 
 
 # =============================================================================
@@ -332,9 +336,11 @@ def sdf_smooth_union(d1: float, d2: float, k: float = 0.1) -> float:
 def sdf_smooth_union_vec(d1: np.ndarray, d2: np.ndarray, k: float = 0.1) -> np.ndarray:
     """Vectorized smooth union."""
     if k < 1e-10:
-        return np.minimum(d1, d2)
+        res: np.ndarray = np.minimum(d1, d2)
+        return res
     h = np.maximum(k - np.abs(d1 - d2), 0.0) / k
-    return np.minimum(d1, d2) - h * h * k * 0.25
+    res = np.minimum(d1, d2) - h * h * k * 0.25
+    return res
 
 
 def sdf_smooth_subtraction(d1: float, d2: float, k: float = 0.1) -> float:
@@ -348,9 +354,11 @@ def sdf_smooth_subtraction(d1: float, d2: float, k: float = 0.1) -> float:
 def sdf_smooth_subtraction_vec(d1: np.ndarray, d2: np.ndarray, k: float = 0.1) -> np.ndarray:
     """Vectorized smooth subtraction (carve d1 from d2)."""
     if k < 1e-10:
-        return np.maximum(-d1, d2)
+        res: np.ndarray = np.maximum(-d1, d2)
+        return res
     h = np.maximum(k - np.abs(-d1 - d2), 0.0) / k
-    return np.maximum(-d1, d2) + h * h * k * 0.25
+    res = np.maximum(-d1, d2) + h * h * k * 0.25
+    return res
 
 
 def sdf_smooth_intersection(d1: float, d2: float, k: float = 0.1) -> float:
@@ -364,9 +372,11 @@ def sdf_smooth_intersection(d1: float, d2: float, k: float = 0.1) -> float:
 def sdf_smooth_intersection_vec(d1: np.ndarray, d2: np.ndarray, k: float = 0.1) -> np.ndarray:
     """Vectorized smooth intersection."""
     if k < 1e-10:
-        return np.maximum(d1, d2)
+        res: np.ndarray = np.maximum(d1, d2)
+        return res
     h = np.maximum(k - np.abs(d1 - d2), 0.0) / k
-    return np.maximum(d1, d2) + h * h * k * 0.25
+    res = np.maximum(d1, d2) + h * h * k * 0.25
+    return res
 
 
 # =============================================================================
@@ -376,7 +386,8 @@ def sdf_smooth_intersection_vec(d1: np.ndarray, d2: np.ndarray, k: float = 0.1) 
 
 def sdf_translate(p: Vec3, offset: Vec3) -> np.ndarray:
     """Translate point (use with SDF evaluation)."""
-    return _to_array(p) - _to_array(offset)
+    res: np.ndarray = _to_array(p) - _to_array(offset)
+    return res
 
 
 def sdf_scale(p: Vec3, scale: float) -> np.ndarray:

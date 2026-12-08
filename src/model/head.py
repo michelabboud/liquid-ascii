@@ -354,7 +354,9 @@ class Head:
             s.head_tilt_z + sway_z,
         )
         breath = breathing_motion(self._time) * 2.2 if self.enable_idle_animation else 0.0
-        idle = np.array(s.idle_offset, dtype=np.float64) if self.enable_idle_animation else np.zeros(3)
+        idle = (
+            np.array(s.idle_offset, dtype=np.float64) if self.enable_idle_animation else np.zeros(3)
+        )
 
         rx, ry, rz = g.head_radii
 
@@ -375,7 +377,10 @@ class Head:
         elif style == "alien":
             # Alien head uses a wide forehead cranium tapering to a narrow chin
             cranium_rx, cranium_ry, cranium_rz = rx * 1.15, ry * 0.72, rz * 1.05
-            eye_z = _ellipsoid_surface_z(sep * 0.78, eye_y - 0.18, (cranium_rx, cranium_ry, cranium_rz)) - 0.04
+            eye_z = (
+                _ellipsoid_surface_z(sep * 0.78, eye_y - 0.18, (cranium_rx, cranium_ry, cranium_rz))
+                - 0.04
+            )
             mouth_z = rz * 0.72
             nose_z = rz * 0.85
         elif style == "fish":
@@ -394,11 +399,25 @@ class Head:
             nose_z = _ellipsoid_surface_z(0.0, g.nose_height, (rx, ry, rz))
 
         # Per-eye blink/wink/squint factors
-        blink_l = float(np.clip(s.blink_amount + max(0.0, -s.eye_asymmetry) + max(0.0, s.eye_squint) * 0.45, 0.0, 1.0))
-        blink_r = float(np.clip(s.blink_amount + max(0.0, s.eye_asymmetry) + max(0.0, s.eye_squint) * 0.45, 0.0, 1.0))
+        blink_l = float(
+            np.clip(
+                s.blink_amount + max(0.0, -s.eye_asymmetry) + max(0.0, s.eye_squint) * 0.45,
+                0.0,
+                1.0,
+            )
+        )
+        blink_r = float(
+            np.clip(
+                s.blink_amount + max(0.0, s.eye_asymmetry) + max(0.0, s.eye_squint) * 0.45, 0.0, 1.0
+            )
+        )
 
         # Combine expression/manual eye look with idle saccades
-        idle_lx, idle_ly = (0.0, 0.0) if (self._manual_eye_look or s.eye_look_x != 0.0 or s.eye_look_y != 0.0) else self._idle_eye_look
+        idle_lx, idle_ly = (
+            (0.0, 0.0)
+            if (self._manual_eye_look or s.eye_look_x != 0.0 or s.eye_look_y != 0.0)
+            else self._idle_eye_look
+        )
         eye_look_x = float(np.clip(s.eye_look_x + idle_lx, -1.0, 1.0)) * 0.055
         eye_look_y = float(np.clip(s.eye_look_y + idle_ly, -1.0, 1.0)) * 0.045
 
@@ -434,7 +453,7 @@ class Head:
 
     def _transform_points(self, points: np.ndarray, ctx: dict) -> np.ndarray:
         """Transform world points (N, 3) into local head space."""
-        p = points - ctx["idle"]
+        p: np.ndarray = points - ctx["idle"]
         if ctx["rot"] is not None:
             p = p @ ctx["rot"].T
         if ctx["breath"] != 0.0:
@@ -512,13 +531,27 @@ class Head:
             # Rounded feline head with slightly wider cheeks
             head = sdf_ellipsoid_vec(p, (0.0, -0.05, 0.0), (rx * 1.04, ry * 0.92, rz * 0.96))
             # Cute periodic right-ear twitch!
-            twitch = (max(0.0, math.sin(t_anim * 2.1) - 0.88) / 0.12) * math.sin(t_anim * 28.0) * 0.12 if t_anim > 0 else 0.0
+            twitch = (
+                (max(0.0, math.sin(t_anim * 2.1) - 0.88) / 0.12) * math.sin(t_anim * 28.0) * 0.12
+                if t_anim > 0
+                else 0.0
+            )
             ear_l = sdf_round_cone_vec(p, (-0.56, 0.68, -0.02), (-0.84, 1.48, 0.02), 0.34, 0.05)
-            ear_r = sdf_round_cone_vec(p, (0.56, 0.68, -0.02), (0.84 + twitch, 1.48 - abs(twitch) * 0.5, 0.02), 0.34, 0.05)
+            ear_r = sdf_round_cone_vec(
+                p, (0.56, 0.68, -0.02), (0.84 + twitch, 1.48 - abs(twitch) * 0.5, 0.02), 0.34, 0.05
+            )
             # Inner ear hollows (carved slightly on front of ears)
             ear_in_l = sdf_round_cone_vec(p, (-0.56, 0.78, 0.20), (-0.78, 1.32, 0.16), 0.16, 0.03)
-            ear_in_r = sdf_round_cone_vec(p, (0.56, 0.78, 0.20), (0.78 + twitch * 0.8, 1.32 - abs(twitch) * 0.4, 0.16), 0.16, 0.03)
-            ears = sdf_smooth_subtraction_vec(sdf_union_vec(ear_in_l, ear_in_r), sdf_union_vec(ear_l, ear_r), 0.04)
+            ear_in_r = sdf_round_cone_vec(
+                p,
+                (0.56, 0.78, 0.20),
+                (0.78 + twitch * 0.8, 1.32 - abs(twitch) * 0.4, 0.16),
+                0.16,
+                0.03,
+            )
+            ears = sdf_smooth_subtraction_vec(
+                sdf_union_vec(ear_in_l, ear_in_r), sdf_union_vec(ear_l, ear_r), 0.04
+            )
             head = sdf_smooth_union_vec(head, ears, 0.14)
 
             # Cute cheek puffs + 3 gently wiggling whiskers on each side
@@ -538,8 +571,20 @@ class Head:
             head = sdf_smooth_union_vec(cranium, muzzle, 0.18)
 
             ear_flop = math.sin(t_anim * 2.4) * 0.10 if t_anim > 0 else 0.0
-            ear_l = sdf_round_cone_vec(p, (-0.78, 0.42, 0.05), (-1.08 - ear_flop, -0.62 + abs(ear_flop) * 0.4, 0.12), 0.28, 0.18)
-            ear_r = sdf_round_cone_vec(p, (0.78, 0.42, 0.05), (1.08 + ear_flop, -0.62 + abs(ear_flop) * 0.4, 0.12), 0.28, 0.18)
+            ear_l = sdf_round_cone_vec(
+                p,
+                (-0.78, 0.42, 0.05),
+                (-1.08 - ear_flop, -0.62 + abs(ear_flop) * 0.4, 0.12),
+                0.28,
+                0.18,
+            )
+            ear_r = sdf_round_cone_vec(
+                p,
+                (0.78, 0.42, 0.05),
+                (1.08 + ear_flop, -0.62 + abs(ear_flop) * 0.4, 0.12),
+                0.28,
+                0.18,
+            )
             ears = sdf_union_vec(ear_l, ear_r)
             head = sdf_smooth_union_vec(head, ears, 0.12)
             accent_d = ears
@@ -573,11 +618,29 @@ class Head:
             # Streamlined oval fish head + gently swimming dorsal & pectoral fins!
             head = sdf_ellipsoid_vec(p, (0.0, 0.0, 0.0), (rx, ry, rz))
             swim = math.sin(t_anim * 4.5) * 0.14 if t_anim > 0 else 0.0
-            fin_top1 = sdf_round_cone_vec(p, (0.0, ry * 0.85, 0.15), (swim * 0.7, ry * 1.48, -0.32), 0.16, 0.05)
-            fin_top2 = sdf_round_cone_vec(p, (0.0, ry * 0.75, -0.15), (-swim * 0.5, ry * 1.30, -0.58), 0.14, 0.04)
-            fin_l = sdf_round_cone_vec(p, (-rx * 0.86, -0.15, -0.05), (-rx * 1.58, -0.45 + swim, -0.25 + swim * 0.6), 0.20, 0.05)
-            fin_r = sdf_round_cone_vec(p, (rx * 0.86, -0.15, -0.05), (rx * 1.58, -0.45 - swim, -0.25 - swim * 0.6), 0.20, 0.05)
-            fins = sdf_union_vec(sdf_smooth_union_vec(fin_top1, fin_top2, 0.08), sdf_union_vec(fin_l, fin_r))
+            fin_top1 = sdf_round_cone_vec(
+                p, (0.0, ry * 0.85, 0.15), (swim * 0.7, ry * 1.48, -0.32), 0.16, 0.05
+            )
+            fin_top2 = sdf_round_cone_vec(
+                p, (0.0, ry * 0.75, -0.15), (-swim * 0.5, ry * 1.30, -0.58), 0.14, 0.04
+            )
+            fin_l = sdf_round_cone_vec(
+                p,
+                (-rx * 0.86, -0.15, -0.05),
+                (-rx * 1.58, -0.45 + swim, -0.25 + swim * 0.6),
+                0.20,
+                0.05,
+            )
+            fin_r = sdf_round_cone_vec(
+                p,
+                (rx * 0.86, -0.15, -0.05),
+                (rx * 1.58, -0.45 - swim, -0.25 - swim * 0.6),
+                0.20,
+                0.05,
+            )
+            fins = sdf_union_vec(
+                sdf_smooth_union_vec(fin_top1, fin_top2, 0.08), sdf_union_vec(fin_l, fin_r)
+            )
             head = sdf_smooth_union_vec(head, fins, 0.10)
             accent_d = fins
 
@@ -588,8 +651,20 @@ class Head:
             cheek_r = sdf_sphere_vec(p, (0.56, -0.22, rz * 0.65), 0.42)
             head = sdf_smooth_union_vec(head, sdf_union_vec(cheek_l, cheek_r), 0.25)
             bob = math.sin(t_anim * 3.0) * 0.07 if t_anim > 0 else 0.0
-            curl1 = sdf_round_cone_vec(p, (0.0, ry * 0.94, 0.12), (0.24 + bob, ry * 1.24 + abs(bob) * 0.3, 0.16), 0.13, 0.06)
-            curl2 = sdf_round_cone_vec(p, (0.24 + bob, ry * 1.24 + abs(bob) * 0.3, 0.16), (0.04 + bob * 1.2, ry * 1.34, 0.20), 0.06, 0.04)
+            curl1 = sdf_round_cone_vec(
+                p,
+                (0.0, ry * 0.94, 0.12),
+                (0.24 + bob, ry * 1.24 + abs(bob) * 0.3, 0.16),
+                0.13,
+                0.06,
+            )
+            curl2 = sdf_round_cone_vec(
+                p,
+                (0.24 + bob, ry * 1.24 + abs(bob) * 0.3, 0.16),
+                (0.04 + bob * 1.2, ry * 1.34, 0.20),
+                0.06,
+                0.04,
+            )
             curl = sdf_smooth_union_vec(curl1, curl2, 0.04)
             head = sdf_smooth_union_vec(head, curl, 0.06)
             accent_d = curl
@@ -601,8 +676,12 @@ class Head:
             beard = sdf_round_cone_vec(p, (0.0, -ry * 0.88, 0.22), (0.0, -0.35, 0.26), 0.28, 0.62)
             head = sdf_smooth_union_vec(head, beard, 0.18)
             # Mustache under nose
-            must_l = sdf_capsule_vec(p, (-0.05, -0.22, mouth_z + 0.08), (-0.34, -0.28, mouth_z - 0.02), 0.07)
-            must_r = sdf_capsule_vec(p, (0.05, -0.22, mouth_z + 0.08), (0.34, -0.28, mouth_z - 0.02), 0.07)
+            must_l = sdf_capsule_vec(
+                p, (-0.05, -0.22, mouth_z + 0.08), (-0.34, -0.28, mouth_z - 0.02), 0.07
+            )
+            must_r = sdf_capsule_vec(
+                p, (0.05, -0.22, mouth_z + 0.08), (0.34, -0.28, mouth_z - 0.02), 0.07
+            )
             mustache = sdf_union_vec(must_l, must_r)
             head = sdf_smooth_union_vec(head, mustache, 0.05)
             accent_d = sdf_union_vec(beard, mustache)
@@ -645,9 +724,15 @@ class Head:
                 eb_pos = (look_x * 1.4, eye_y + look_y * 1.4, eye_z + 0.04)
                 eb = sdf_sphere_vec(p, eb_pos, eb_r)
                 # Carve crisp iris/pupil dimple on front of eyeball so monochrome ASCII shows pupil!
-                p_pos = (eb_pos[0] + look_x * 0.8, eb_pos[1] + look_y * 0.8, eb_pos[2] + eb_r * 0.92)
+                p_pos = (
+                    eb_pos[0] + look_x * 0.8,
+                    eb_pos[1] + look_y * 0.8,
+                    eb_pos[2] + eb_r * 0.92,
+                )
                 pupil_d = sdf_sphere_vec(p, p_pos, g.pupil_radius * 1.15)
-                eb = sdf_smooth_subtraction_vec(sdf_sphere_vec(p, p_pos, g.pupil_radius * 0.85), eb, 0.02)
+                eb = sdf_smooth_subtraction_vec(
+                    sdf_sphere_vec(p, p_pos, g.pupil_radius * 0.85), eb, 0.02
+                )
                 eyeball_d = eb
                 result = sdf_smooth_union_vec(eb, result, g.eyeball_smooth)
 
@@ -670,7 +755,9 @@ class Head:
                     p_pos = (cx + look_x * 0.4, cy + look_y * 0.4, cz + 0.10)
                     p_sph = sdf_sphere_vec(p, p_pos, g.pupil_radius)
                     pupil_d = sdf_union_vec(pupil_d, p_sph)
-                    lens = sdf_smooth_subtraction_vec(sdf_sphere_vec(p, p_pos, g.pupil_radius * 0.7), lens, 0.01)
+                    lens = sdf_smooth_subtraction_vec(
+                        sdf_sphere_vec(p, p_pos, g.pupil_radius * 0.7), lens, 0.01
+                    )
                     eyeball_d = sdf_union_vec(eyeball_d, lens)
                     result = sdf_smooth_union_vec(lens, result, 0.015)
 
@@ -678,7 +765,12 @@ class Head:
             # Crisp square sockets & square eyes
             for sign, b_amt in ((-1.0, blink_l), (1.0, blink_r)):
                 ex = sign * sep
-                sock = sdf_rounded_box_vec(p, (ex, eye_y, eye_z + 0.02), (g.eye_socket_radius, g.eye_socket_radius, 0.16), 0.02)
+                sock = sdf_rounded_box_vec(
+                    p,
+                    (ex, eye_y, eye_z + 0.02),
+                    (g.eye_socket_radius, g.eye_socket_radius, 0.16),
+                    0.02,
+                )
                 result = sdf_smooth_subtraction_vec(sock, result, g.eye_socket_smooth)
 
                 open_scale = 1.0 - b_amt * 0.85
@@ -691,7 +783,9 @@ class Head:
                     )
                     p_pos = (ex + look_x * 1.4, eye_y + look_y * 1.4, eye_z + 0.09)
                     pupil_d = sdf_union_vec(pupil_d, sdf_sphere_vec(p, p_pos, g.pupil_radius * 1.2))
-                    eb = sdf_smooth_subtraction_vec(sdf_sphere_vec(p, p_pos, g.pupil_radius * 0.85), eb, 0.01)
+                    eb = sdf_smooth_subtraction_vec(
+                        sdf_sphere_vec(p, p_pos, g.pupil_radius * 0.85), eb, 0.01
+                    )
                     eyeball_d = sdf_union_vec(eyeball_d, eb)
                     result = sdf_smooth_union_vec(eb, result, g.eyeball_smooth)
 
@@ -720,14 +814,24 @@ class Head:
                     # Dark alien eye center dimple
                     p_pos = (ex + look_x, ey + look_y, ez + 0.16)
                     pupil_d = sdf_union_vec(pupil_d, sdf_sphere_vec(p, p_pos, g.pupil_radius * 1.1))
-                    almond_eye = sdf_smooth_subtraction_vec(sdf_sphere_vec(p, p_pos, g.pupil_radius * 0.7), almond_eye, 0.02)
+                    almond_eye = sdf_smooth_subtraction_vec(
+                        sdf_sphere_vec(p, p_pos, g.pupil_radius * 0.7), almond_eye, 0.02
+                    )
                     eyeball_d = sdf_union_vec(eyeball_d, almond_eye)
                     result = sdf_smooth_union_vec(almond_eye, result, 0.03)
 
         elif style == "skull":
             # Huge deep EMPTY eye sockets (no eyeballs!)
-            sock_l = sdf_ellipsoid_vec(p, (-sep, eye_y, eye_z), (g.eye_socket_radius * 1.05, g.eye_socket_radius * 0.95, 0.34))
-            sock_r = sdf_ellipsoid_vec(p, (sep, eye_y, eye_z), (g.eye_socket_radius * 1.05, g.eye_socket_radius * 0.95, 0.34))
+            sock_l = sdf_ellipsoid_vec(
+                p,
+                (-sep, eye_y, eye_z),
+                (g.eye_socket_radius * 1.05, g.eye_socket_radius * 0.95, 0.34),
+            )
+            sock_r = sdf_ellipsoid_vec(
+                p,
+                (sep, eye_y, eye_z),
+                (g.eye_socket_radius * 1.05, g.eye_socket_radius * 0.95, 0.34),
+            )
             result = sdf_smooth_subtraction_vec(sock_l, result, g.eye_socket_smooth)
             result = sdf_smooth_subtraction_vec(sock_r, result, g.eye_socket_smooth)
 
@@ -744,9 +848,17 @@ class Head:
                 if open_scale > 0.12:
                     eb_pos = (ex + sign * 0.08, ey + look_y, ez + 0.08)
                     eb = sdf_sphere_vec(p, eb_pos, g.eyeball_radius * 1.1 * open_scale)
-                    p_pos = (eb_pos[0] + sign * 0.06, eb_pos[1] + look_y * 0.5, eb_pos[2] + g.eyeball_radius * 0.85)
-                    pupil_d = sdf_union_vec(pupil_d, sdf_sphere_vec(p, p_pos, g.pupil_radius * 1.15))
-                    eb = sdf_smooth_subtraction_vec(sdf_sphere_vec(p, p_pos, g.pupil_radius * 0.8), eb, 0.015)
+                    p_pos = (
+                        eb_pos[0] + sign * 0.06,
+                        eb_pos[1] + look_y * 0.5,
+                        eb_pos[2] + g.eyeball_radius * 0.85,
+                    )
+                    pupil_d = sdf_union_vec(
+                        pupil_d, sdf_sphere_vec(p, p_pos, g.pupil_radius * 1.15)
+                    )
+                    eb = sdf_smooth_subtraction_vec(
+                        sdf_sphere_vec(p, p_pos, g.pupil_radius * 0.8), eb, 0.015
+                    )
                     eyeball_d = sdf_union_vec(eyeball_d, eb)
                     result = sdf_smooth_union_vec(eb, result, 0.03)
 
@@ -759,7 +871,9 @@ class Head:
                 ez = _ellipsoid_surface_z(ex, eye_y, (rx, ry, rz)) - 0.03
                 sock_r_x = g.eye_socket_radius * (1.12 if style == "cat" else 1.0)
                 sock_r_y = g.eye_socket_radius * (0.88 if style == "cat" else 1.0)
-                sock = sdf_ellipsoid_vec(p, (ex, eye_y, ez + 0.03), (sock_r_x, sock_r_y, g.eye_socket_radius * 1.1))
+                sock = sdf_ellipsoid_vec(
+                    p, (ex, eye_y, ez + 0.03), (sock_r_x, sock_r_y, g.eye_socket_radius * 1.1)
+                )
                 result = sdf_smooth_subtraction_vec(sock, result, g.eye_socket_smooth)
 
                 open_scale = 1.0 - b_amt * 0.85
@@ -769,9 +883,15 @@ class Head:
                     eb = sdf_sphere_vec(p, eb_pos, eb_r)
 
                     # Pupil dimple (vertical slit for cat, round for everyone else)
-                    p_pos = (eb_pos[0] + look_x * 0.6, eb_pos[1] + look_y * 0.6, eb_pos[2] + eb_r * 0.88)
+                    p_pos = (
+                        eb_pos[0] + look_x * 0.6,
+                        eb_pos[1] + look_y * 0.6,
+                        eb_pos[2] + eb_r * 0.88,
+                    )
                     if style == "cat":
-                        p_shape = sdf_ellipsoid_vec(p, p_pos, (g.pupil_radius * 0.45, g.pupil_radius * 1.45, 0.07))
+                        p_shape = sdf_ellipsoid_vec(
+                            p, p_pos, (g.pupil_radius * 0.45, g.pupil_radius * 1.45, 0.07)
+                        )
                     else:
                         p_shape = sdf_sphere_vec(p, p_pos, g.pupil_radius * 1.1)
                     pupil_d = sdf_union_vec(pupil_d, p_shape)
@@ -812,7 +932,9 @@ class Head:
                     # Asymmetry lifts one brow relative to the other
                     asym_lift = sign * s.eyebrow_asymmetry * 0.07
                     # Furrowed angle when angry (eyebrow_raise < 0)
-                    inner_drop = max(0.0, -s.eyebrow_raise) * 0.08 + (0.07 if style == "monster" else 0.0)
+                    inner_drop = max(0.0, -s.eyebrow_raise) * 0.08 + (
+                        0.07 if style == "monster" else 0.0
+                    )
                     outer_y = brow_base_y + asym_lift
                     inner_y = brow_base_y + asym_lift - inner_drop
 
@@ -828,8 +950,12 @@ class Head:
         # =====================================================================
         if style == "skull":
             # Inverted-triangle / heart-shaped CARVED nasal cavity!
-            cavity_l = sdf_round_cone_vec(p, (-0.06, -0.10, nose_z + 0.04), (0.0, 0.12, nose_z + 0.04), 0.085, 0.03)
-            cavity_r = sdf_round_cone_vec(p, (0.06, -0.10, nose_z + 0.04), (0.0, 0.12, nose_z + 0.04), 0.085, 0.03)
+            cavity_l = sdf_round_cone_vec(
+                p, (-0.06, -0.10, nose_z + 0.04), (0.0, 0.12, nose_z + 0.04), 0.085, 0.03
+            )
+            cavity_r = sdf_round_cone_vec(
+                p, (0.06, -0.10, nose_z + 0.04), (0.0, 0.12, nose_z + 0.04), 0.085, 0.03
+            )
             result = sdf_smooth_subtraction_vec(sdf_union_vec(cavity_l, cavity_r), result, 0.03)
 
         elif style == "dog":
@@ -840,7 +966,9 @@ class Head:
 
         elif style == "cat":
             # Cute small triangular cat nose
-            cat_nose = sdf_round_cone_vec(p, (0.0, -0.09, nose_z + 0.04), (0.0, 0.01, nose_z + 0.02), 0.04, 0.09)
+            cat_nose = sdf_round_cone_vec(
+                p, (0.0, -0.09, nose_z + 0.04), (0.0, 0.01, nose_z + 0.02), 0.04, 0.09
+            )
             result = sdf_smooth_union_vec(cat_nose, result, 0.03)
 
         elif style == "alien":
@@ -851,7 +979,9 @@ class Head:
 
         elif style == "square":
             # Angular blocky nose
-            nose = sdf_rounded_box_vec(p, (0.0, g.nose_height, nose_z + 0.04), (0.08, 0.14, 0.10), 0.02)
+            nose = sdf_rounded_box_vec(
+                p, (0.0, g.nose_height, nose_z + 0.04), (0.08, 0.14, 0.10), 0.02
+            )
             result = sdf_smooth_union_vec(nose, result, g.nose_smooth)
 
         elif style not in ("robot", "fish") and g.nose_length > 0.03:
@@ -860,7 +990,13 @@ class Head:
             tip_y = g.nose_height - g.nose_length * 0.35
             top_z = _ellipsoid_surface_z(0.0, top_y, (rx, ry, rz)) - 0.02
             tip_z = _ellipsoid_surface_z(0.0, tip_y, (rx, ry, rz)) + g.nose_length * 0.65
-            nose = sdf_round_cone_vec(p, (0.0, top_y, top_z), (0.0, tip_y, tip_z), g.nose_width * 0.45, g.nose_width * 0.85)
+            nose = sdf_round_cone_vec(
+                p,
+                (0.0, top_y, top_z),
+                (0.0, tip_y, tip_z),
+                g.nose_width * 0.45,
+                g.nose_width * 0.85,
+            )
             result = sdf_smooth_union_vec(nose, result, g.nose_smooth)
 
         # =====================================================================
@@ -874,7 +1010,10 @@ class Head:
         if style == "robot":
             # Rectangular speaker grille mouth with vertical bar indentations
             mouth_box = sdf_rounded_box_vec(
-                p_mouth, (0.0, g.mouth_y, mouth_z + 0.02), (mouth_w * 1.15, max(0.06, mouth_h), 0.16), 0.02
+                p_mouth,
+                (0.0, g.mouth_y, mouth_z + 0.02),
+                (mouth_w * 1.15, max(0.06, mouth_h), 0.16),
+                0.02,
             )
             mouth_d = mouth_box
             result = sdf_smooth_subtraction_vec(mouth_box, result, 0.015)
@@ -882,8 +1021,12 @@ class Head:
         elif style == "fish":
             # Prominent puckered 3D fish lips (torus oriented along +Z)!
             lip_r = 0.14 + s.mouth_openness * 0.10
-            lips = sdf_torus_vec(p_mouth, (0.0, g.mouth_y, mouth_z + 0.04), R=lip_r, r=0.075, axis="z")
-            mouth_hole = sdf_ellipsoid_vec(p_mouth, (0.0, g.mouth_y, mouth_z + 0.02), (lip_r * 0.85, lip_r * 0.75, 0.24))
+            lips = sdf_torus_vec(
+                p_mouth, (0.0, g.mouth_y, mouth_z + 0.04), R=lip_r, r=0.075, axis="z"
+            )
+            mouth_hole = sdf_ellipsoid_vec(
+                p_mouth, (0.0, g.mouth_y, mouth_z + 0.02), (lip_r * 0.85, lip_r * 0.75, 0.24)
+            )
             result = sdf_smooth_union_vec(lips, result, 0.06)
             result = sdf_smooth_subtraction_vec(mouth_hole, result, 0.04)
             mouth_d = sdf_union_vec(lips, mouth_hole)
@@ -891,13 +1034,18 @@ class Head:
         elif style == "skull":
             # Wide grinning jaw cavity with sculpted bone teeth!
             mouth_cav = sdf_rounded_box_vec(
-                p_mouth, (0.0, g.mouth_y - 0.10, mouth_z + 0.04), (mouth_w * 1.25, max(0.11, mouth_h * 1.1), 0.22), 0.04
+                p_mouth,
+                (0.0, g.mouth_y - 0.10, mouth_z + 0.04),
+                (mouth_w * 1.25, max(0.11, mouth_h * 1.1), 0.22),
+                0.04,
             )
             result = sdf_smooth_subtraction_vec(mouth_cav, result, 0.04)
             # Teeth rows inside the jaw cavity
             teeth = inf_arr.copy()
             for tx in (-0.24, -0.12, 0.0, 0.12, 0.24):
-                tooth = sdf_rounded_box_vec(p_mouth, (tx, g.mouth_y - 0.10, mouth_z - 0.02), (0.042, 0.13, 0.06), 0.01)
+                tooth = sdf_rounded_box_vec(
+                    p_mouth, (tx, g.mouth_y - 0.10, mouth_z - 0.02), (0.042, 0.13, 0.06), 0.01
+                )
                 teeth = sdf_union_vec(teeth, tooth)
             result = sdf_smooth_union_vec(teeth, result, 0.01)
             mouth_d = mouth_cav
@@ -905,12 +1053,26 @@ class Head:
         elif style == "monster":
             # Wide roaring maw with sharp fangs!
             mouth_cav = sdf_ellipsoid_vec(
-                p_mouth, (0.0, g.mouth_y, mouth_z + 0.02), (mouth_w * 1.15, max(0.14, mouth_h * 1.1), 0.26)
+                p_mouth,
+                (0.0, g.mouth_y, mouth_z + 0.02),
+                (mouth_w * 1.15, max(0.14, mouth_h * 1.1), 0.26),
             )
             result = sdf_smooth_subtraction_vec(mouth_cav, result, g.mouth_smooth)
             # Two upper fangs + two lower fangs
-            fang_ul = sdf_round_cone_vec(p, (-0.22, g.mouth_y + mouth_h * 0.85, mouth_z - 0.02), (-0.19, g.mouth_y + 0.01, mouth_z + 0.02), 0.055, 0.012)
-            fang_ur = sdf_round_cone_vec(p, (0.22, g.mouth_y + mouth_h * 0.85, mouth_z - 0.02), (0.19, g.mouth_y + 0.01, mouth_z + 0.02), 0.055, 0.012)
+            fang_ul = sdf_round_cone_vec(
+                p,
+                (-0.22, g.mouth_y + mouth_h * 0.85, mouth_z - 0.02),
+                (-0.19, g.mouth_y + 0.01, mouth_z + 0.02),
+                0.055,
+                0.012,
+            )
+            fang_ur = sdf_round_cone_vec(
+                p,
+                (0.22, g.mouth_y + mouth_h * 0.85, mouth_z - 0.02),
+                (0.19, g.mouth_y + 0.01, mouth_z + 0.02),
+                0.055,
+                0.012,
+            )
             fangs = sdf_union_vec(fang_ul, fang_ur)
             result = sdf_smooth_union_vec(fangs, result, 0.015)
             mouth_d = mouth_cav
@@ -933,7 +1095,7 @@ class Head:
             "accent": accent_d * scale,
         }
 
-    def get_sdf(self) -> Callable[[Vec3], float]:
+    def get_sdf(self) -> VectorizedSDF:
         """Get a vectorized-capable SDF callable for the current head state."""
         ctx = self._build_transform_and_params()
 
@@ -956,7 +1118,7 @@ class Head:
 
         return sdf_with_pupils
 
-    def get_sdf_with_features(self) -> Callable[[Vec3], tuple[float, FacialFeature]]:
+    def get_sdf_with_features(self) -> VectorizedFeatureSDF:
         """
         Get vectorized-capable SDF returning (distance, FacialFeature).
 
@@ -1268,7 +1430,9 @@ def create_simple_head_sdf(
     """
     Create a simple vectorized head SDF without instantiating the full Head class.
     """
-    head = CharacterHead(character_name="default", enable_idle_animation=False, enable_expressions=False)
+    head = CharacterHead(
+        character_name="default", enable_idle_animation=False, enable_expressions=False
+    )
     head._time = time
     head.state.idle_offset = organic_noise(time)
     head.set_mouth(mouth_openness)
@@ -1312,12 +1476,8 @@ class MorphingHead:
         self._phase_time = 0.0
         self._morph_alpha = 0.0
 
-        self.head_a = CharacterHead(
-            self.characters[0], enable_idle_animation=enable_idle_animation
-        )
-        self.head_b = CharacterHead(
-            self.characters[1], enable_idle_animation=enable_idle_animation
-        )
+        self.head_a = CharacterHead(self.characters[0], enable_idle_animation=enable_idle_animation)
+        self.head_b = CharacterHead(self.characters[1], enable_idle_animation=enable_idle_animation)
 
     @property
     def status_label(self) -> str:

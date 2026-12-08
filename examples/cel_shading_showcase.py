@@ -6,6 +6,7 @@ Shows how discrete lighting levels create a comic book/anime aesthetic.
 """
 
 import time
+
 from src.model import CharacterHead
 from src.renderer import ASCIIShader, Camera, Raymarcher
 from src.renderer.quality import QualityLevel
@@ -45,7 +46,10 @@ def main():
         display.clear()
         shader = ASCIIShader(cel_shading=False)
         raymarcher = Raymarcher(
-            width=width, height=height, camera=camera, shader=shader,
+            width=width,
+            height=height,
+            camera=camera,
+            shader=shader,
             quality=QualityLevel.MEDIUM,
         )
         frame = raymarcher.render_frame(sdf)
@@ -64,7 +68,10 @@ def main():
 
             shader = ASCIIShader(cel_shading=True, cel_bands=bands)
             raymarcher = Raymarcher(
-                width=width, height=height, camera=camera, shader=shader,
+                width=width,
+                height=height,
+                camera=camera,
+                shader=shader,
                 quality=QualityLevel.MEDIUM,
             )
 
@@ -96,14 +103,13 @@ def main():
         for preset_name in presets:
             display.clear()
 
-            shader = ASCIIShader(
-                lighting_preset=preset_name,
-                cel_shading=True,
-                cel_bands=3
-            )
+            shader = ASCIIShader(lighting_preset=preset_name, cel_shading=True, cel_bands=3)
 
             raymarcher = Raymarcher(
-                width=width, height=height, camera=camera, shader=shader,
+                width=width,
+                height=height,
+                camera=camera,
+                shader=shader,
                 quality=QualityLevel.MEDIUM,
             )
 
@@ -131,7 +137,10 @@ def main():
 
             shader = ASCIIShader(cel_shading=True, cel_bands=3)
             raymarcher = Raymarcher(
-                width=width, height=height, camera=camera, shader=shader,
+                width=width,
+                height=height,
+                camera=camera,
+                shader=shader,
                 quality=QualityLevel.MEDIUM,
             )
 
@@ -157,7 +166,10 @@ def main():
 
                 shader = ASCIIShader(cel_shading=True, cel_bands=bands)
                 raymarcher = Raymarcher(
-                    width=width, height=height, camera=camera, shader=shader,
+                    width=width,
+                    height=height,
+                    camera=camera,
+                    shader=shader,
                     quality=QualityLevel.MEDIUM,
                 )
 

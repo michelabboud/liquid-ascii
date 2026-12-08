@@ -138,7 +138,9 @@ class AudioLipSyncSampler:
         return visemes
 
     @classmethod
-    def from_file(cls, audio_path: Path | str, frame_duration: float = 0.025) -> "AudioLipSyncSampler":
+    def from_file(
+        cls, audio_path: Path | str, frame_duration: float = 0.025
+    ) -> "AudioLipSyncSampler":
         """Build a waveform lip-sync sampler directly from any WAV/MP3/OGG file."""
         samples, sr = load_audio_pcm(audio_path)
         return cls(samples, sr, frame_duration=frame_duration)
@@ -288,7 +290,9 @@ class LipSyncGenerator:
         self, samples: np.ndarray, sample_rate: int, frame_duration: float = 0.025
     ) -> list[VisemeCue]:
         """Generate viseme cues directly from decoded PCM samples."""
-        return AudioLipSyncSampler(samples, sample_rate, frame_duration=frame_duration).to_viseme_cues()
+        return AudioLipSyncSampler(
+            samples, sample_rate, frame_duration=frame_duration
+        ).to_viseme_cues()
 
     def _generate_with_rhubarb(
         self,
@@ -364,7 +368,7 @@ class LipSyncGenerator:
             import soundfile as sf
 
             info = sf.info(str(audio_path))
-            return info.duration
+            return float(info.duration)
         except Exception:
             pass
 

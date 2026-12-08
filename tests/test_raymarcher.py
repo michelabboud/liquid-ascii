@@ -1,7 +1,6 @@
 """Tests for raymarching renderer."""
 
 import numpy as np
-import pytest
 
 from src.renderer.camera import Camera
 from src.renderer.quality import QualityLevel

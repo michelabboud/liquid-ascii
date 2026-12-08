@@ -7,7 +7,7 @@ occlusion, edge detection, feature-colored output, and wireframe rendering.
 """
 
 from collections.abc import Callable
-from typing import Any
+from typing import Any, cast
 
 import numpy as np
 
@@ -210,7 +210,7 @@ class Raymarcher:
         return np.clip(1.0 - 2.4 * occ, 0.12, 1.0)
 
     def _trace_scene(
-        self, sdf: SDFFunc
+        self, sdf: SDFFunc | FeatureSDFFunc
     ) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
         """
         Trace scene and compute hit_mask, hit_points, distances, normals, intensities, directions.
@@ -237,6 +237,7 @@ class Raymarcher:
                 if self.enable_ao:
                     ao[ys, xs] = self._compute_ao_vec(pts_hit, norm_hit, sdf_vec)
         else:
+            scalar_sdf = cast(SDFFunc, sdf)
             hit_mask = np.zeros((self.height, self.width), dtype=bool)
             hit_points = np.zeros((self.height, self.width, 3), dtype=np.float64)
             distances = np.full((self.height, self.width), self.max_distance, dtype=np.float64)
@@ -245,12 +246,12 @@ class Raymarcher:
 
             for y in range(self.height):
                 for x in range(self.width):
-                    t, pt = self.raymarch_single(origins[y, x], directions[y, x], sdf)
+                    t, pt = self.raymarch_single(origins[y, x], directions[y, x], scalar_sdf)
                     if pt is not None:
                         hit_mask[y, x] = True
                         hit_points[y, x] = pt
                         distances[y, x] = t
-                        normals[y, x] = compute_normal(pt, sdf)
+                        normals[y, x] = compute_normal(pt, scalar_sdf)
 
         # Compute Blinn-Phong lighting
         view_dirs = -directions
@@ -282,7 +283,9 @@ class Raymarcher:
         for y in range(self.height):
             row_hits = hit_mask[y]
             row_idx = char_indices[y]
-            lines.append("".join(ramp[row_idx[x]] if row_hits[x] else background for x in range(self.width)))
+            lines.append(
+                "".join(ramp[row_idx[x]] if row_hits[x] else background for x in range(self.width))
+            )
         return "\n".join(lines)
 
     def render_frame_fast(self, sdf: SDFFunc, background: str = " ") -> str:
@@ -415,7 +418,9 @@ class Raymarcher:
                             hit_mask[y, x] = True
                             hit_points[y, x] = point
                             features[y, x] = feature
-                            normals[y, x] = self._compute_normal_for_feature(point, sdf_with_features)
+                            normals[y, x] = self._compute_normal_for_feature(
+                                point, sdf_with_features
+                            )
                             break
                         t += dist
                         if t > self.max_distance:
@@ -430,8 +435,12 @@ class Raymarcher:
             edge_mask = self._detect_edges(hit_mask, normals, hit_points)
             ramp_size = len(self.shader.ramp)
             boosted = char_indices + edge_boost * (ramp_size - 1 - char_indices)
-            char_indices = np.where(edge_mask, np.minimum(boosted.astype(int), ramp_size - 1), char_indices)
-            intensities = np.where(edge_mask, np.maximum(0.0, intensities - edge_boost * 0.25), intensities)
+            char_indices = np.where(
+                edge_mask, np.minimum(boosted.astype(int), ramp_size - 1), char_indices
+            )
+            intensities = np.where(
+                edge_mask, np.maximum(0.0, intensities - edge_boost * 0.25), intensities
+            )
 
         ramp = self.shader.ramp
         rst = reset_color()
@@ -497,7 +506,9 @@ class Raymarcher:
     ) -> str:
         """Render frame showing only edges (wireframe mode)."""
         hit_mask, hit_points, _, normals, _, _ = self._trace_scene(sdf)
-        edge_mask = self._detect_edges(hit_mask, normals, hit_points, normal_threshold, depth_threshold)
+        edge_mask = self._detect_edges(
+            hit_mask, normals, hit_points, normal_threshold, depth_threshold
+        )
 
         if edge_thickness > 1:
             edge_mask = self._thicken_edges(edge_mask, edge_thickness)

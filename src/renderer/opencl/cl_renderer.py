@@ -5,22 +5,22 @@ Provides 10-30x performance improvement over CPU raymarching by offloading
 the entire rendering pipeline to the GPU using OpenCL.
 """
 
-import os
+import contextlib
 from pathlib import Path
-from typing import Optional
 
 import numpy as np
 
 try:
     import pyopencl as cl
+
     OPENCL_AVAILABLE = True
 except ImportError:
     OPENCL_AVAILABLE = False
     cl = None
 
+from ...model.head import CharacterHead
 from ..camera import Camera
 from ..shading import ASCIIShader
-from ...model.head import CharacterHead, HeadGeometry
 
 
 class OpenCLRenderer:
@@ -34,8 +34,8 @@ class OpenCLRenderer:
         self,
         width: int = 80,
         height: int = 40,
-        camera: Optional[Camera] = None,
-        shader: Optional[ASCIIShader] = None,
+        camera: Camera | None = None,
+        shader: ASCIIShader | None = None,
         platform_index: int = 0,
         device_index: int = 0,
     ):
@@ -55,9 +55,7 @@ class OpenCLRenderer:
             RuntimeError: If no OpenCL devices are available
         """
         if not OPENCL_AVAILABLE:
-            raise ImportError(
-                "PyOpenCL is not installed. Install with: pip install pyopencl"
-            )
+            raise ImportError("PyOpenCL is not installed. Install with: pip install pyopencl")
 
         self.width = width
         self.height = height
@@ -72,11 +70,7 @@ class OpenCLRenderer:
 
         # Create output buffer
         self.output_buffer = np.zeros(width * height, dtype=np.float32)
-        self.output_cl = cl.Buffer(
-            self.ctx,
-            cl.mem_flags.WRITE_ONLY,
-            self.output_buffer.nbytes
-        )
+        self.output_cl = cl.Buffer(self.ctx, cl.mem_flags.WRITE_ONLY, self.output_buffer.nbytes)
 
     def _init_opencl(self, platform_index: int, device_index: int):
         """Initialize OpenCL context and queue."""
@@ -101,7 +95,7 @@ class OpenCLRenderer:
         self.ctx = cl.Context([self.device])
         self.queue = cl.CommandQueue(self.ctx)
 
-        print(f"OpenCL initialized:")
+        print("OpenCL initialized:")
         print(f"  Platform: {platform.name}")
         print(f"  Device: {self.device.name}")
         print(f"  Type: {cl.device_type.to_string(self.device.type)}")
@@ -113,7 +107,7 @@ class OpenCLRenderer:
         if not kernel_path.exists():
             raise FileNotFoundError(f"OpenCL kernel not found: {kernel_path}")
 
-        with open(kernel_path, 'r') as f:
+        with open(kernel_path) as f:
             kernel_source = f.read()
 
         # Compile kernel
@@ -151,14 +145,14 @@ class OpenCLRenderer:
         head_radii = np.array(geom.head_radii, dtype=np.float32)
 
         # Lighting parameters (from shader if available)
-        shader_light = getattr(self.shader, 'light_dir', np.array([0.45, 0.7, 0.85]))
+        shader_light = getattr(self.shader, "light_dir", np.array([0.45, 0.7, 0.85]))
         light_dir = np.array([shader_light[0], shader_light[1], shader_light[2]], dtype=np.float32)
-        ambient = np.float32(getattr(self.shader, 'ambient', 0.12))
-        diffuse = np.float32(getattr(self.shader, 'diffuse', 0.72))
-        specular = np.float32(getattr(self.shader, 'specular', 0.25))
-        specular_power = np.float32(getattr(self.shader, 'specular_power', 18.0))
-        cel_shading = np.int32(1 if getattr(self.shader, 'cel_shading', False) else 0)
-        cel_bands = np.int32(getattr(self.shader, 'cel_bands', 3))
+        ambient = np.float32(getattr(self.shader, "ambient", 0.12))
+        diffuse = np.float32(getattr(self.shader, "diffuse", 0.72))
+        specular = np.float32(getattr(self.shader, "specular", 0.25))
+        specular_power = np.float32(getattr(self.shader, "specular_power", 18.0))
+        cel_shading = np.int32(1 if getattr(self.shader, "cel_shading", False) else 0)
+        cel_bands = np.int32(getattr(self.shader, "cel_bands", 3))
 
         # Execute kernel
         self.program.render_frame(
@@ -219,17 +213,15 @@ class OpenCLRenderer:
 
     def cleanup(self):
         """Release OpenCL resources."""
-        if hasattr(self, 'output_cl'):
+        if hasattr(self, "output_cl"):
             self.output_cl.release()
-        if hasattr(self, 'queue'):
+        if hasattr(self, "queue"):
             self.queue.finish()
 
     def __del__(self):
         """Cleanup on deletion."""
-        try:
+        with contextlib.suppress(Exception):
             self.cleanup()
-        except:
-            pass
 
 
 def list_opencl_devices():
@@ -247,13 +239,9 @@ def list_opencl_devices():
 
     for p_idx, platform in enumerate(platforms):
         for d_idx, device in enumerate(platform.get_devices()):
-            devices.append((
-                p_idx,
-                d_idx,
-                platform.name,
-                device.name,
-                cl.device_type.to_string(device.type)
-            ))
+            devices.append(
+                (p_idx, d_idx, platform.name, device.name, cl.device_type.to_string(device.type))
+            )
 
     return devices
 
@@ -274,7 +262,7 @@ def get_best_opencl_device():
         return None
 
     # Prefer GPU devices
-    gpu_devices = [d for d in devices if 'GPU' in d[4]]
+    gpu_devices = [d for d in devices if "GPU" in d[4]]
     if gpu_devices:
         return (gpu_devices[0][0], gpu_devices[0][1])
 

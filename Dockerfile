@@ -18,13 +18,14 @@ RUN pip install --no-cache-dir uv
 # Set working directory
 WORKDIR /app
 
-# Copy dependency files
+# Copy dependency and source files for build
 COPY pyproject.toml README.md ./
+COPY src/ ./src/
 
-# Install dependencies in a virtual environment
+# Install package and dependencies in a virtual environment
 RUN uv venv /opt/venv && \
     . /opt/venv/bin/activate && \
-    uv pip install -e .
+    uv pip install .
 
 # Stage 2: Runtime
 FROM python:3.12-slim
@@ -42,8 +43,9 @@ COPY --from=builder /opt/venv /opt/venv
 # Set working directory
 WORKDIR /app
 
-# Copy application code
+# Copy application code and WebGL viewer assets
 COPY src/ ./src/
+COPY webgl/ ./webgl/
 COPY benchmarks/ ./benchmarks/
 COPY pyproject.toml README.md ./
 
@@ -71,4 +73,4 @@ CMD ["--help"]
 # Metadata
 LABEL maintainer="Liquid ASCII Contributors"
 LABEL description="Terminal-based ASCII art animation with liquid 3D rendering and lip sync"
-LABEL version="0.5.0"
+LABEL version="0.5.1"

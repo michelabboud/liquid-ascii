@@ -101,15 +101,12 @@ class TestCelShading:
         posterized_batch = shader._posterize_intensity_batch(intensities)
 
         # Single version
-        posterized_single = np.array([
-            shader._posterize_intensity(i) for i in intensities
-        ])
+        posterized_single = np.array([shader._posterize_intensity(i) for i in intensities])
 
         np.testing.assert_allclose(posterized_batch, posterized_single, rtol=1e-6)
 
     def test_cel_shading_reduces_lighting_continuity(self):
         """Cel-shading should create discrete lighting steps."""
-        normal = np.array([0, 0, 1])
         view_dir = np.array([0, 0, -1])
 
         # Without cel-shading
@@ -129,22 +126,16 @@ class TestCelShading:
         normals = [n / np.linalg.norm(n) for n in normals]
 
         # Continuous shading should have gradual changes
-        continuous_results = [
-            shader_continuous.compute_lighting(n, view_dir) for n in normals
-        ]
+        continuous_results = [shader_continuous.compute_lighting(n, view_dir) for n in normals]
 
         # Cel-shading might have same value for nearby normals
-        cel_results = [
-            shader_cel.compute_lighting(n, view_dir) for n in normals
-        ]
+        cel_results = [shader_cel.compute_lighting(n, view_dir) for n in normals]
 
         # Continuous should have more unique values
         assert len(set(continuous_results)) >= len(set(cel_results))
 
     def test_cel_shading_with_different_band_counts(self):
         """Different band counts should produce different quantization."""
-        normal = np.array([0, 0, 1])
-
         # Create range of intensities by varying light direction
         test_normals = []
         for angle in np.linspace(0, np.pi / 2, 20):
@@ -213,11 +204,7 @@ class TestCelShading:
         normal = np.array([0, 0, 1])
 
         for preset in presets:
-            shader = ASCIIShader(
-                lighting_preset=preset,
-                cel_shading=True,
-                cel_bands=4
-            )
+            shader = ASCIIShader(lighting_preset=preset, cel_shading=True, cel_bands=4)
 
             # Should compute without errors
             intensity = shader.compute_lighting(normal)

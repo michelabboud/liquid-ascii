@@ -2,7 +2,6 @@
 Tests for WebGL animation system.
 """
 
-import pytest
 from pathlib import Path
 
 

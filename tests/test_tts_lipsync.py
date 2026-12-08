@@ -195,7 +195,11 @@ class TestAvatarServer:
         async with TestClient(TestServer(app)) as client:
             resp = await client.post(
                 "/api/speak",
-                json={"text": "Testing live TTS lip sync!", "character": "skull", "expression": "excited"},
+                json={
+                    "text": "Testing live TTS lip sync!",
+                    "character": "skull",
+                    "expression": "excited",
+                },
             )
             assert resp.status == 200
             body = await resp.json()
@@ -204,3 +208,91 @@ class TestAvatarServer:
             assert body["duration"] > 0.3
             assert len(body["audio_base64"]) > 100
             assert body["frames"] > 10
+
+    async def test_api_speak_rejects_backend_overrides_by_default(self):
+        server = AvatarServer(character="default", tts_backend="espeak", play_locally=False)
+        app = server.create_app()
+
+        async with TestClient(TestServer(app)) as client:
+            for payload in (
+                {"text": "hi", "url": "http://169.254.169.254/latest/meta-data"},
+                {"text": "hi", "backend": "openai"},
+                {"text": "hi", "model": "/etc/passwd"},
+                {"text": "hi", "api_key": "sk-override"},
+            ):
+                resp = await client.post("/api/speak", json=payload)
+                assert resp.status == 403
+                body = await resp.json()
+                assert "disabled" in body["error"].lower()
+
+    async def test_api_speak_audio_rejects_invalid_format(self, tmp_path):
+        import base64
+
+        wav_path = _make_test_wav(tmp_path / "fmt.wav")
+        b64 = base64.b64encode(wav_path.read_bytes()).decode("ascii")
+        server = AvatarServer(play_locally=False)
+        app = server.create_app()
+
+        async with TestClient(TestServer(app)) as client:
+            for bad_fmt in ("exe", "../../evil", "wav;rm"):
+                resp = await client.post(
+                    "/api/speak-audio",
+                    json={"audio_base64": b64, "format": bad_fmt},
+                )
+                assert resp.status == 400
+                body = await resp.json()
+                assert "Unsupported audio format" in body["error"]
+
+    async def test_play_locally_manages_and_cleans_temp_file(self, tmp_path, monkeypatch):
+        from unittest.mock import MagicMock
+
+        wav_path = _make_test_wav(tmp_path / "local.wav")
+        server = AvatarServer(play_locally=True)
+        mock_player = MagicMock()
+        server._player = mock_player
+        app = server.create_app()
+
+        async with TestClient(TestServer(app)) as client:
+            resp1 = await client.post(
+                "/api/speak-audio",
+                data=wav_path.read_bytes(),
+                headers={"Content-Type": "audio/wav"},
+            )
+            assert resp1.status == 200
+            first_temp = server._playback_temp_file
+            assert first_temp is not None and first_temp.exists()
+
+            resp2 = await client.post(
+                "/api/speak-audio",
+                data=wav_path.read_bytes(),
+                headers={"Content-Type": "audio/wav"},
+            )
+            assert resp2.status == 200
+            second_temp = server._playback_temp_file
+            assert second_temp is not None and second_temp.exists()
+            assert not first_temp.exists()
+
+        # After TestServer closes and triggers app.on_cleanup, temp file is removed
+        assert server._playback_temp_file is None
+        assert not second_temp.exists()
+
+
+class TestPresetManagerPathTraversal:
+    """Regression tests for PresetManager path traversal protection."""
+
+    def test_rejects_traversal_in_all_methods(self, tmp_path):
+        from src.config.presets import PresetManager
+        from src.config.schema import AppConfig
+
+        manager = PresetManager(presets_dir=tmp_path)
+        bad_names = ["../escape", "../../etc/passwd", "sub/dir", "", "foo.bar"]
+
+        for bad in bad_names:
+            with pytest.raises(ValueError):
+                manager.save(bad, AppConfig())
+            with pytest.raises(ValueError):
+                manager.load(bad)
+            with pytest.raises(ValueError):
+                manager.delete(bad)
+            with pytest.raises(ValueError):
+                manager.exists(bad)

@@ -5,6 +5,8 @@ Maps lighting calculations to appropriate ASCII characters to create
 the illusion of 3D surfaces in text.
 """
 
+from typing import Any
+
 import numpy as np
 
 from .sdf import Vec3, _to_array, normalize
@@ -36,7 +38,7 @@ RAMPS = {
 }
 
 # Lighting presets for different visual styles
-LIGHTING_PRESETS = {
+LIGHTING_PRESETS: dict[str, dict[str, Any]] = {
     "default": {
         "ambient": 0.12,
         "diffuse": 0.72,
@@ -143,15 +145,15 @@ class ASCIIShader:
         # Apply lighting preset if specified (overrides individual parameters)
         if lighting_preset and lighting_preset in LIGHTING_PRESETS:
             preset = LIGHTING_PRESETS[lighting_preset]
-            self.ambient = preset["ambient"]
-            self.diffuse = preset["diffuse"]
-            self.specular = preset["specular"]
-            self.specular_power = preset["specular_power"]
+            self.ambient = float(preset["ambient"])
+            self.diffuse = float(preset["diffuse"])
+            self.specular = float(preset["specular"])
+            self.specular_power = float(preset["specular_power"])
         else:
-            self.ambient = ambient
-            self.diffuse = diffuse
-            self.specular = specular
-            self.specular_power = specular_power
+            self.ambient = float(ambient)
+            self.diffuse = float(diffuse)
+            self.specular = float(specular)
+            self.specular_power = float(specular_power)
 
     def set_light_direction(self, direction: Vec3):
         """Update light direction."""
@@ -262,7 +264,8 @@ class ASCIIShader:
         """Vectorized posterization for cel-shading."""
         bands = (intensities * self.cel_bands).astype(int)
         bands = np.clip(bands, 0, self.cel_bands - 1)
-        return (bands + 0.5) / self.cel_bands
+        result: np.ndarray = (bands + 0.5) / self.cel_bands
+        return result
 
     def intensity_to_char(self, intensity: float) -> str:
         """Map a lighting intensity to an ASCII character."""
@@ -273,7 +276,8 @@ class ASCIIShader:
     def intensity_to_char_batch(self, intensities: np.ndarray) -> np.ndarray:
         """Vectorized intensity to character index mapping."""
         indices = (intensities * (len(self.ramp) - 1)).astype(int)
-        return np.clip(indices, 0, len(self.ramp) - 1)
+        result: np.ndarray = np.clip(indices, 0, len(self.ramp) - 1)
+        return result
 
     def render_char(self, indices: np.ndarray) -> str:
         """Convert character indices to string output."""
@@ -308,7 +312,8 @@ class ColorASCIIShader(ASCIIShader):
             t = (intensity - 0.5) * 2
             color = self.base_color + t * (self.highlight_color - self.base_color)
 
-        return tuple(int(c) for c in np.clip(color, 0, 255))
+        clamped = np.clip(color, 0, 255)
+        return (int(clamped[0]), int(clamped[1]), int(clamped[2]))
 
     def ansi_256_color(self, r: int, g: int, b: int) -> int:
         """Convert RGB to nearest ANSI 256 color code."""

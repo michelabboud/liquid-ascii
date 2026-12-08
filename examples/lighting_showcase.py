@@ -6,8 +6,9 @@ Shows dramatic, soft, metallic, and other lighting styles.
 """
 
 import time
+
 from src.model import CharacterHead
-from src.renderer import ASCIIShader, Camera, Raymarcher, LIGHTING_PRESETS
+from src.renderer import LIGHTING_PRESETS, ASCIIShader, Camera, Raymarcher
 from src.renderer.quality import QualityLevel
 from src.terminal import Display
 
@@ -73,9 +74,11 @@ def main():
             # Display with info
             print(f"Lighting Preset: {preset_name.upper()}")
             print(f"Description: {description}")
-            print(f"Ambient: {preset_info['ambient']:.2f} | "
-                  f"Diffuse: {preset_info['diffuse']:.2f} | "
-                  f"Specular: {preset_info['specular']:.2f}")
+            print(
+                f"Ambient: {preset_info['ambient']:.2f} | "
+                f"Diffuse: {preset_info['diffuse']:.2f} | "
+                f"Specular: {preset_info['specular']:.2f}"
+            )
             print("=" * 50)
             print(frame)
             print("\nPress Ctrl+C to exit")

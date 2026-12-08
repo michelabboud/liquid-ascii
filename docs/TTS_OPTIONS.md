@@ -65,11 +65,11 @@ engine = OfflineTTSEngine()
 # List available voices
 voices = engine.list_voices()
 for voice in voices:
-    print(voice['name'])
+    print(voice["name"])
 
 # Synthesize
 result = await engine.synthesize("Hello, offline world!")
-print(result['audio_path'])
+print(result["audio_path"])
 ```
 
 ---
@@ -205,17 +205,18 @@ To add pyttsx3 to the main app:
 
 3. **Modify src/main.py** to add `--offline` flag:
    ```python
-   parser.add_argument('--offline', action='store_true',
-                      help='Use offline TTS (pyttsx3)')
+   parser.add_argument("--offline", action="store_true", help="Use offline TTS (pyttsx3)")
    ```
 
 4. **Use in code**:
    ```python
    if args.offline:
        from src.audio.tts_offline import OfflineTTSEngine
+
        tts_engine = OfflineTTSEngine()
    else:
        from src.audio.tts import EdgeTTSEngine
+
        tts_engine = EdgeTTSEngine()
    ```
 
