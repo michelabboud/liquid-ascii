@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.5.4] - 2026-12-08
+
+### Added
+- **Test Coverage Expansion (41% → 77%)**: Added unit and integration test suites for configuration/presets (`tests/test_config.py`), tutor parser and playback (`tests/test_tutor.py`), visual effects and terminal display (`tests/test_effects_display.py`), CLI parsing/config merging/execution modes (`tests/test_cli.py`), chat memory/personalities/LLM factory/voice chat (`tests/test_chat.py`), HTTP/WebSocket server endpoints (`tests/test_server.py`), and `MorphingHead`/all 16 character styles/gestures/camera/adaptive quality (`tests/test_models_extra.py`). Total test suite grew to 445 passing tests.
+
+### Fixed
+- **Voice Chat Sentence Chunking**: Fixed `SentenceChunker.add_token` (`src/liquid_ascii/chat/voice_chat.py`) so skipping an abbreviation (e.g., `Dr.`) continues scanning subsequent sentence boundaries via `finditer` instead of stalling permanently on the first match.
+
 ## [0.5.3] - 2026-12-08
 
 ### Changed

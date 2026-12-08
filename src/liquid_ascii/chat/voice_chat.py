@@ -62,14 +62,12 @@ class SentenceChunker:
         self.buffer.append(token)
         current_text = "".join(self.buffer)
 
-        # Check for sentence boundary
-        match = self.sentence_pattern.search(current_text)
-        if match:
-            # Check if it's an abbreviation
+        # Check for sentence boundary (skip abbreviations, keep searching later boundaries)
+        for match in self.sentence_pattern.finditer(current_text):
             end_pos = match.end()
             prefix = current_text[:end_pos].strip().lower()
 
-            # If it ends with a known abbreviation, don't split
+            # If it ends with a known abbreviation, keep checking later matches
             is_abbreviation = any(prefix.endswith(abbr) for abbr in self.abbreviations)
 
             if not is_abbreviation:
