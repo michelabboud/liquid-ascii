@@ -12,8 +12,8 @@ from pathlib import Path
 # Add parent directory to path
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
-from src.model import CharacterHead
-from src.renderer import ASCIIShader, Camera, QualityLevel, Raymarcher
+from liquid_ascii.model import CharacterHead
+from liquid_ascii.renderer import ASCIIShader, Camera, QualityLevel, Raymarcher
 
 
 def benchmark_quality_level(quality: QualityLevel, num_frames: int = 10) -> dict:

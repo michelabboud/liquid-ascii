@@ -10,8 +10,8 @@ import sys
 
 sys.path.insert(0, str(__file__).rsplit("/", 2)[0])
 
-from src.model.head import create_simple_head_sdf
-from src.renderer import ASCIIShader, Camera, Raymarcher
+from liquid_ascii.model.head import create_simple_head_sdf
+from liquid_ascii.renderer import ASCIIShader, Camera, Raymarcher
 
 
 def main():

@@ -65,7 +65,7 @@ for expr in "${EXPRESSIONS[@]}"; do
     sleep 1
 
     # Show static expression
-    python -m src.main --static --expression "$expr"
+    python -m liquid_ascii --static --expression "$expr"
 
     echo ""
     echo "-----------------------------------"

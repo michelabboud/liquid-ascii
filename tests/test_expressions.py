@@ -4,7 +4,7 @@ import time
 
 import pytest
 
-from src.model.expressions import (
+from liquid_ascii.model.expressions import (
     EXPRESSIONS,
     Expression,
     ExpressionManager,

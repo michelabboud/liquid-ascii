@@ -7,7 +7,7 @@ import pytest
 
 sys.path.insert(0, str(__file__).rsplit("/", 2)[0])
 
-from src.renderer.sdf import (
+from liquid_ascii.renderer.sdf import (
     compute_normal,
     length,
     normalize,

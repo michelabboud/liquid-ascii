@@ -41,7 +41,7 @@ sleep 2
 for char in "robot" "alien" "cyclops"; do
     echo ""
     echo "Character: $char (wireframe)"
-    python3 -m src.main --character "$char" --wireframe --duration 3 || true
+    python3 -m liquid_ascii --character "$char" --wireframe --duration 3 || true
 done
 
 # === Lighting Presets Demo ===
@@ -53,7 +53,7 @@ sleep 2
 
 echo ""
 echo "To see all lighting presets:"
-python3 -m src.main --list-lighting
+python3 -m liquid_ascii --list-lighting
 
 echo ""
 echo "Press Enter to demo lighting presets..."
@@ -62,7 +62,7 @@ read
 for preset in "dramatic" "metallic" "noir"; do
     echo ""
     echo "Lighting: $preset"
-    python3 -m src.main --lighting "$preset" --duration 3 || true
+    python3 -m liquid_ascii --lighting "$preset" --duration 3 || true
 done
 
 # === Cel-Shading Demo ===
@@ -74,11 +74,11 @@ sleep 2
 
 echo ""
 echo "2 bands (stark contrast):"
-python3 -m src.main --cel-shading --cel-bands 2 --duration 3 || true
+python3 -m liquid_ascii --cel-shading --cel-bands 2 --duration 3 || true
 
 echo ""
 echo "3 bands (classic cel-shading):"
-python3 -m src.main --cel-shading --cel-bands 3 --duration 3 || true
+python3 -m liquid_ascii --cel-shading --cel-bands 3 --duration 3 || true
 
 # === Character Variations Demo ===
 echo ""
@@ -90,7 +90,7 @@ sleep 2
 for char in "robot" "alien" "baby" "cyclops" "monster"; do
     echo ""
     echo "Character: $char"
-    python3 -m src.main --character "$char" --lighting dramatic --duration 2 || true
+    python3 -m liquid_ascii --character "$char" --lighting dramatic --duration 2 || true
 done
 
 # === Combinations ===
@@ -102,15 +102,15 @@ sleep 2
 
 echo ""
 echo "Robot + Wireframe:"
-python3 -m src.main --character robot --wireframe --duration 2 || true
+python3 -m liquid_ascii --character robot --wireframe --duration 2 || true
 
 echo ""
 echo "Alien + Dramatic + Cel-shading:"
-python3 -m src.main --character alien --lighting dramatic --cel-shading --cel-bands 3 --duration 2 || true
+python3 -m liquid_ascii --character alien --lighting dramatic --cel-shading --cel-bands 3 --duration 2 || true
 
 echo ""
 echo "Baby + Soft + Cel-shading:"
-python3 -m src.main --character baby --lighting soft --cel-shading --cel-bands 2 --duration 2 || true
+python3 -m liquid_ascii --character baby --lighting soft --cel-shading --cel-bands 2 --duration 2 || true
 
 echo ""
 echo "========================================"

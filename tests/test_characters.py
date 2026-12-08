@@ -4,7 +4,7 @@ Tests for character geometry variations.
 
 import pytest
 
-from src.model import CharacterHead
+from liquid_ascii.model import CharacterHead
 
 
 class TestCharacterPresets:
@@ -201,8 +201,8 @@ class TestCharacterRendering:
 
     def test_all_characters_render_without_errors(self):
         """All characters should render without crashing."""
-        from src.renderer import ASCIIShader, Camera, Raymarcher
-        from src.renderer.quality import QualityLevel
+        from liquid_ascii.renderer import ASCIIShader, Camera, Raymarcher
+        from liquid_ascii.renderer.quality import QualityLevel
 
         characters = [
             "default",
@@ -239,8 +239,8 @@ class TestCharacterRendering:
 
     def test_characters_produce_different_frames(self):
         """All 16 characters should produce unique front-facing renders."""
-        from src.renderer import ASCIIShader, Camera, Raymarcher
-        from src.renderer.quality import QualityLevel
+        from liquid_ascii.renderer import ASCIIShader, Camera, Raymarcher
+        from liquid_ascii.renderer.quality import QualityLevel
 
         camera = Camera(position=(0, 0, 3.8), target=(0, 0, 0))
         shader = ASCIIShader()
@@ -280,8 +280,8 @@ class TestCharacterRendering:
 
     def test_expressions_visibly_change_render(self):
         """Facial expressions (happy, angry, surprised, wink) should change the 3D render."""
-        from src.renderer import ASCIIShader, Camera, Raymarcher
-        from src.renderer.quality import QualityLevel
+        from liquid_ascii.renderer import ASCIIShader, Camera, Raymarcher
+        from liquid_ascii.renderer.quality import QualityLevel
 
         camera = Camera(position=(0, 0, 3.8), target=(0, 0, 0))
         raymarcher = Raymarcher(
@@ -320,8 +320,8 @@ class TestCharacterRendering:
 
     def test_feature_coloring_follows_head_rotation(self):
         """Feature classification must transform points identically to the SDF."""
-        from src.renderer import ASCIIShader, Camera, Raymarcher
-        from src.terminal.colors import PRESET_SCHEMES
+        from liquid_ascii.renderer import ASCIIShader, Camera, Raymarcher
+        from liquid_ascii.terminal.colors import PRESET_SCHEMES
 
         head = CharacterHead("default", enable_idle_animation=False)
         head.set_head_tilt(y=0.35)
@@ -338,8 +338,8 @@ class TestCharacterRendering:
 
     def test_idle_animation_produces_visible_motion_over_time(self):
         """Advancing idle animation should produce visibly different 3D frames."""
-        from src.renderer import ASCIIShader, Camera, Raymarcher
-        from src.renderer.quality import QualityLevel
+        from liquid_ascii.renderer import ASCIIShader, Camera, Raymarcher
+        from liquid_ascii.renderer.quality import QualityLevel
 
         head = CharacterHead("cat", enable_idle_animation=True)
         rm = Raymarcher(
@@ -357,9 +357,9 @@ class TestCharacterRendering:
 
     def test_liquid_morphing_head_blends_characters(self):
         """MorphingHead should smoothly morph between two characters via SDF blending."""
-        from src.model import MorphingHead
-        from src.renderer import ASCIIShader, Camera, Raymarcher
-        from src.renderer.quality import QualityLevel
+        from liquid_ascii.model import MorphingHead
+        from liquid_ascii.renderer import ASCIIShader, Camera, Raymarcher
+        from liquid_ascii.renderer.quality import QualityLevel
 
         morph = MorphingHead(
             characters=["cat", "robot"],

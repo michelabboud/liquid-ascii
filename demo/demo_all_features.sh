@@ -45,7 +45,7 @@ echo "  • 30 FPS animation"
 echo ""
 sleep 2
 
-python -m src.main --character robot --scheme neon --emojis --rainbow horizontal --duration 10 --fps 30
+python -m liquid_ascii --character robot --scheme neon --emojis --rainbow horizontal --duration 10 --fps 30
 
 echo ""
 echo "================================="
@@ -61,7 +61,7 @@ echo "  • Edge detection"
 echo ""
 sleep 2
 
-python -m src.main --character alien --scheme green --rainbow wave --duration 10 --fps 30
+python -m liquid_ascii --character alien --scheme green --rainbow wave --duration 10 --fps 30
 
 echo ""
 echo "================================="
@@ -75,7 +75,7 @@ echo "  • All default features enabled"
 echo ""
 sleep 2
 
-python -m src.main --character baby --rainbow radial --duration 10 --fps 30
+python -m liquid_ascii --character baby --rainbow radial --duration 10 --fps 30
 
 echo ""
 echo "================================="

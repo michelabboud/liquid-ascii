@@ -11,7 +11,7 @@ import pytest
 from aiohttp.test_utils import TestClient, TestServer
 from scipy.io import wavfile
 
-from src.audio import (
+from liquid_ascii.audio import (
     AudioLipSyncSampler,
     AudioPlayer,
     EdgeTTSEngine,
@@ -21,8 +21,8 @@ from src.audio import (
     create_tts_engine,
     load_audio_pcm,
 )
-from src.model.visemes import Viseme
-from src.server import AvatarServer
+from liquid_ascii.model.visemes import Viseme
+from liquid_ascii.server import AvatarServer
 
 
 def _make_test_wav(path: Path, sr: int = 16000) -> Path:
@@ -281,8 +281,8 @@ class TestPresetManagerPathTraversal:
     """Regression tests for PresetManager path traversal protection."""
 
     def test_rejects_traversal_in_all_methods(self, tmp_path):
-        from src.config.presets import PresetManager
-        from src.config.schema import AppConfig
+        from liquid_ascii.config.presets import PresetManager
+        from liquid_ascii.config.schema import AppConfig
 
         manager = PresetManager(presets_dir=tmp_path)
         bad_names = ["../escape", "../../etc/passwd", "sub/dir", "", "foo.bar"]

@@ -5,9 +5,9 @@ Tests for wireframe/edge rendering mode.
 import numpy as np
 import pytest
 
-from src.model import CharacterHead
-from src.renderer import ASCIIShader, Camera, Raymarcher
-from src.renderer.quality import QualityLevel
+from liquid_ascii.model import CharacterHead
+from liquid_ascii.renderer import ASCIIShader, Camera, Raymarcher
+from liquid_ascii.renderer.quality import QualityLevel
 
 
 class TestWireframeRendering:

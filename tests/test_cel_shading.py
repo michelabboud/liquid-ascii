@@ -5,7 +5,7 @@ Tests for cel-shading/toon style rendering.
 import numpy as np
 import pytest
 
-from src.renderer import ASCIIShader
+from liquid_ascii.renderer import ASCIIShader
 
 
 class TestCelShading:
@@ -242,9 +242,9 @@ class TestCelShadingIntegration:
 
     def test_cel_shading_with_character_rendering(self):
         """Cel-shading should work with full character rendering."""
-        from src.model import CharacterHead
-        from src.renderer import Camera, Raymarcher
-        from src.renderer.quality import QualityLevel
+        from liquid_ascii.model import CharacterHead
+        from liquid_ascii.renderer import Camera, Raymarcher
+        from liquid_ascii.renderer.quality import QualityLevel
 
         head = CharacterHead(character_name="default")
         camera = Camera(position=(0, 0, -3.5), target=(0, 0, 0))

@@ -157,7 +157,7 @@ check_requirements() {
     fi
 
     # Check if main packages are installed
-    if ! python -c "import blessed, numpy, edge_tts, sounddevice, scipy" 2>/dev/null; then
+    if ! python -c "import blessed, numpy, edge_tts, sounddevice, scipy, liquid_ascii" 2>/dev/null; then
         return 1
     fi
 
@@ -168,21 +168,10 @@ check_requirements() {
 install_requirements() {
     log_step "Installing dependencies"
 
-    if [[ ! -f "$REQUIREMENTS_FILE" ]]; then
-        log_error "requirements.txt not found at: $REQUIREMENTS_FILE"
-        exit 1
-    fi
-
     activate_venv
 
-    log_info "Installing packages with uv pip..."
-    uv pip install -r "$REQUIREMENTS_FILE"
-
-    # Install package in editable mode
-    if [[ -f "${SCRIPT_DIR}/pyproject.toml" ]]; then
-        log_info "Installing package in editable mode..."
-        uv pip install -e "$SCRIPT_DIR"
-    fi
+    log_info "Installing package and dev dependencies from pyproject.toml with uv pip..."
+    uv pip install -e "${SCRIPT_DIR}[dev]"
 
     log_success "Dependencies installed successfully"
 }
@@ -193,13 +182,8 @@ update_requirements() {
 
     activate_venv
 
-    log_info "Upgrading packages with uv pip..."
-    uv pip install --upgrade -r "$REQUIREMENTS_FILE"
-
-    # Upgrade package in editable mode
-    if [[ -f "${SCRIPT_DIR}/pyproject.toml" ]]; then
-        uv pip install --upgrade -e "$SCRIPT_DIR"
-    fi
+    log_info "Upgrading package and dev dependencies with uv pip..."
+    uv pip install --upgrade -e "${SCRIPT_DIR}[dev]"
 
     log_success "Dependencies updated successfully"
 }
@@ -222,10 +206,10 @@ run_project() {
     if [[ $# -eq 0 ]]; then
         # Default demo mode
         log_info "Running in demo mode (use --help to see options)"
-        python -m src.main
+        python -m liquid_ascii
     else
         # Pass all arguments to main
-        python -m src.main "$@"
+        python -m liquid_ascii "$@"
     fi
 }
 
@@ -249,7 +233,7 @@ run_background() {
 
     # Run in background and capture PID
     cd "$SCRIPT_DIR"
-    nohup python -m src.main "$@" > "$LOG_FILE" 2>&1 &
+    nohup python -m liquid_ascii "$@" > "$LOG_FILE" 2>&1 &
     local pid=$!
     echo "$pid" > "$PID_FILE"
 

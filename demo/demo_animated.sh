@@ -46,7 +46,7 @@ echo "Press Ctrl+C to stop early"
 echo ""
 sleep 2
 
-python -m src.main --character baby --duration 15 --fps 30
+python -m liquid_ascii --character baby --duration 15 --fps 30
 
 echo ""
 echo "============================="

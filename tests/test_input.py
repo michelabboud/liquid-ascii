@@ -2,7 +2,7 @@
 
 from unittest.mock import Mock, patch
 
-from src.terminal.input import (
+from liquid_ascii.terminal.input import (
     InputCommand,
     InputEvent,
     InteractiveController,
@@ -63,7 +63,7 @@ class TestInteractiveInputHandler:
 
     def test_handler_initialization(self):
         """Handler initializes with default state."""
-        with patch("src.terminal.input.Terminal"):
+        with patch("liquid_ascii.terminal.input.Terminal"):
             handler = InteractiveInputHandler()
             assert handler._enabled
             assert not handler._show_help
@@ -76,7 +76,7 @@ class TestInteractiveInputHandler:
 
     def test_key_map_completeness(self):
         """Key map includes all expected keys."""
-        with patch("src.terminal.input.Terminal"):
+        with patch("liquid_ascii.terminal.input.Terminal"):
             handler = InteractiveInputHandler()
 
             # Check critical keys are mapped
@@ -92,7 +92,7 @@ class TestInteractiveInputHandler:
 
     def test_expression_names(self):
         """Expression names list is complete."""
-        with patch("src.terminal.input.Terminal"):
+        with patch("liquid_ascii.terminal.input.Terminal"):
             handler = InteractiveInputHandler()
             assert len(handler._expression_names) == 9
             assert "neutral" in handler._expression_names
@@ -100,7 +100,7 @@ class TestInteractiveInputHandler:
 
     def test_get_expression_name(self):
         """Can get expression name from command."""
-        with patch("src.terminal.input.Terminal"):
+        with patch("liquid_ascii.terminal.input.Terminal"):
             handler = InteractiveInputHandler()
 
             assert handler.get_expression_name(InputCommand.EXPRESSION_1) == "neutral"
@@ -110,7 +110,7 @@ class TestInteractiveInputHandler:
 
     def test_get_help_text(self):
         """Help text is available."""
-        with patch("src.terminal.input.Terminal"):
+        with patch("liquid_ascii.terminal.input.Terminal"):
             handler = InteractiveInputHandler()
             help_text = handler.get_help_text()
 
@@ -121,7 +121,7 @@ class TestInteractiveInputHandler:
 
     def test_toggle_help(self):
         """Help can be toggled."""
-        with patch("src.terminal.input.Terminal"):
+        with patch("liquid_ascii.terminal.input.Terminal"):
             handler = InteractiveInputHandler()
 
             assert not handler.is_help_visible()
@@ -132,7 +132,7 @@ class TestInteractiveInputHandler:
 
     def test_enable_disable(self):
         """Handler can be enabled/disabled."""
-        with patch("src.terminal.input.Terminal"):
+        with patch("liquid_ascii.terminal.input.Terminal"):
             handler = InteractiveInputHandler()
 
             assert handler.is_enabled()
@@ -143,7 +143,7 @@ class TestInteractiveInputHandler:
 
     def test_poll_input_when_disabled(self):
         """Polling when disabled returns None."""
-        with patch("src.terminal.input.Terminal") as mock_term_class:
+        with patch("liquid_ascii.terminal.input.Terminal") as mock_term_class:
             mock_term = Mock()
             mock_term_class.return_value = mock_term
             handler = InteractiveInputHandler()
@@ -154,7 +154,7 @@ class TestInteractiveInputHandler:
 
     def test_poll_input_no_key(self):
         """Polling with no key pressed returns None."""
-        with patch("src.terminal.input.Terminal") as mock_term_class:
+        with patch("liquid_ascii.terminal.input.Terminal") as mock_term_class:
             mock_term = Mock()
             mock_term.inkey.return_value = ""
             mock_term_class.return_value = mock_term
@@ -165,7 +165,7 @@ class TestInteractiveInputHandler:
 
     def test_poll_input_escape_key(self):
         """ESC key triggers QUIT command."""
-        with patch("src.terminal.input.Terminal") as mock_term_class:
+        with patch("liquid_ascii.terminal.input.Terminal") as mock_term_class:
             mock_term = Mock()
             mock_key = Mock()
             mock_key.code = 27  # ESC key code
@@ -181,7 +181,7 @@ class TestInteractiveInputHandler:
 
     def test_poll_input_number_key(self):
         """Number keys trigger expression commands."""
-        with patch("src.terminal.input.Terminal") as mock_term_class:
+        with patch("liquid_ascii.terminal.input.Terminal") as mock_term_class:
             mock_term = Mock()
             mock_key = Mock()
             mock_key.is_sequence = False
@@ -196,7 +196,7 @@ class TestInteractiveInputHandler:
 
     def test_poll_input_arrow_key(self):
         """Arrow keys trigger movement commands."""
-        with patch("src.terminal.input.Terminal") as mock_term_class:
+        with patch("liquid_ascii.terminal.input.Terminal") as mock_term_class:
             mock_term = Mock()
             mock_key = Mock()
             mock_key.is_sequence = True
@@ -215,7 +215,7 @@ class TestInteractiveController:
 
     def test_controller_initialization(self):
         """Controller initializes with default state."""
-        with patch("src.terminal.input.Terminal"):
+        with patch("liquid_ascii.terminal.input.Terminal"):
             handler = InteractiveInputHandler()
             controller = InteractiveController(handler)
 
@@ -227,7 +227,7 @@ class TestInteractiveController:
 
     def test_get_head_tilt(self):
         """Can get head tilt values."""
-        with patch("src.terminal.input.Terminal"):
+        with patch("liquid_ascii.terminal.input.Terminal"):
             handler = InteractiveInputHandler()
             controller = InteractiveController(handler)
 
@@ -236,7 +236,7 @@ class TestInteractiveController:
 
     def test_reset_head_tilt(self):
         """Can reset head tilt to neutral."""
-        with patch("src.terminal.input.Terminal"):
+        with patch("liquid_ascii.terminal.input.Terminal"):
             handler = InteractiveInputHandler()
             controller = InteractiveController(handler)
 
@@ -252,7 +252,7 @@ class TestInteractiveController:
 
     def test_is_paused(self):
         """Can check pause state."""
-        with patch("src.terminal.input.Terminal"):
+        with patch("liquid_ascii.terminal.input.Terminal"):
             handler = InteractiveInputHandler()
             controller = InteractiveController(handler)
 
@@ -262,7 +262,7 @@ class TestInteractiveController:
 
     def test_process_input_no_event(self):
         """Processing with no event continues."""
-        with patch("src.terminal.input.Terminal") as mock_term_class:
+        with patch("liquid_ascii.terminal.input.Terminal") as mock_term_class:
             mock_term = Mock()
             mock_term.inkey.return_value = ""
             mock_term_class.return_value = mock_term
@@ -275,7 +275,7 @@ class TestInteractiveController:
 
     def test_process_input_quit_command(self):
         """QUIT command sets should_quit."""
-        with patch("src.terminal.input.Terminal") as mock_term_class:
+        with patch("liquid_ascii.terminal.input.Terminal") as mock_term_class:
             mock_term = Mock()
             mock_key = Mock()
             mock_key.code = 27
@@ -292,7 +292,7 @@ class TestInteractiveController:
 
     def test_process_input_pause_command(self):
         """PAUSE command toggles pause state."""
-        with patch("src.terminal.input.Terminal") as mock_term_class:
+        with patch("liquid_ascii.terminal.input.Terminal") as mock_term_class:
             mock_term = Mock()
             mock_key = Mock()
             mock_key.is_sequence = False
@@ -310,7 +310,7 @@ class TestInteractiveController:
 
     def test_process_input_help_command(self):
         """HELP command toggles help display."""
-        with patch("src.terminal.input.Terminal") as mock_term_class:
+        with patch("liquid_ascii.terminal.input.Terminal") as mock_term_class:
             mock_term = Mock()
             mock_key = Mock()
             mock_key.is_sequence = False
@@ -326,7 +326,7 @@ class TestInteractiveController:
 
     def test_process_input_tilt_up(self):
         """TILT_UP adjusts head tilt."""
-        with patch("src.terminal.input.Terminal") as mock_term_class:
+        with patch("liquid_ascii.terminal.input.Terminal") as mock_term_class:
             mock_term = Mock()
             mock_key = Mock()
             mock_key.is_sequence = True
@@ -343,7 +343,7 @@ class TestInteractiveController:
 
     def test_process_input_tilt_down(self):
         """TILT_DOWN adjusts head tilt."""
-        with patch("src.terminal.input.Terminal") as mock_term_class:
+        with patch("liquid_ascii.terminal.input.Terminal") as mock_term_class:
             mock_term = Mock()
             mock_key = Mock()
             mock_key.is_sequence = True
@@ -360,7 +360,7 @@ class TestInteractiveController:
 
     def test_head_tilt_respects_max(self):
         """Head tilt doesn't exceed max_tilt."""
-        with patch("src.terminal.input.Terminal") as mock_term_class:
+        with patch("liquid_ascii.terminal.input.Terminal") as mock_term_class:
             mock_term = Mock()
             mock_key = Mock()
             mock_key.is_sequence = True
@@ -380,7 +380,7 @@ class TestInteractiveController:
 
     def test_turn_left(self):
         """TURN_LEFT adjusts Y tilt."""
-        with patch("src.terminal.input.Terminal") as mock_term_class:
+        with patch("liquid_ascii.terminal.input.Terminal") as mock_term_class:
             mock_term = Mock()
             mock_key = Mock()
             mock_key.is_sequence = True
@@ -395,7 +395,7 @@ class TestInteractiveController:
 
     def test_turn_right(self):
         """TURN_RIGHT adjusts Y tilt."""
-        with patch("src.terminal.input.Terminal") as mock_term_class:
+        with patch("liquid_ascii.terminal.input.Terminal") as mock_term_class:
             mock_term = Mock()
             mock_key = Mock()
             mock_key.is_sequence = True
@@ -410,7 +410,7 @@ class TestInteractiveController:
 
     def test_lean_commands(self):
         """LEAN_LEFT and LEAN_RIGHT adjust Z tilt."""
-        with patch("src.terminal.input.Terminal"):
+        with patch("liquid_ascii.terminal.input.Terminal"):
             handler = InteractiveInputHandler()
             controller = InteractiveController(handler)
 

@@ -71,7 +71,7 @@ for char in "${CHARACTERS[@]}"; do
     sleep 1
 
     # Show animated version with dramatic lighting for better visibility
-    python -m src.main --character "$char" --duration 4 --fps 15 --lighting dramatic
+    python -m liquid_ascii --character "$char" --duration 4 --fps 15 --lighting dramatic
 
     echo ""
     echo "----------------------------------"
@@ -98,7 +98,7 @@ echo "  • cute     - Large eyes, rounded"
 echo "  • skull    - Hollow eye sockets"
 echo "  • elder    - Thin face, prominent nose"
 echo ""
-echo "Try them with: python -m src.main --character <name>"
+echo "Try them with: python -m liquid_ascii --character <name>"
 echo "Add --wireframe for pure edge rendering!"
 echo "Add --lighting <preset> for different moods!"
 echo "Add --cel-shading for comic book style!"

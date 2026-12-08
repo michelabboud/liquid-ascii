@@ -16,8 +16,8 @@ import time
 
 sys.path.insert(0, str(__file__).rsplit("/", 2)[0])
 
-from src.model import Head
-from src.renderer import ASCIIShader, Camera, Raymarcher
+from liquid_ascii.model import Head
+from liquid_ascii.renderer import ASCIIShader, Camera, Raymarcher
 
 
 def main():

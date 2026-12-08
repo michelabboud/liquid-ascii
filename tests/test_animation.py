@@ -6,7 +6,7 @@ import pytest
 
 sys.path.insert(0, str(__file__).rsplit("/", 2)[0])
 
-from src.model.animation import (
+from liquid_ascii.model.animation import (
     AnimationController,
     blink_pattern,
     ease_in,

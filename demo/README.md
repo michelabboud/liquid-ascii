@@ -173,10 +173,10 @@ All demos activate the virtual environment automatically. To run custom commands
 source .venv/bin/activate
 
 # Run with custom options
-python -m src.main --help
-python -m src.main --character alien --scheme green --duration 30
-python -m src.main --static --expression happy --emojis
-python -m src.main --speak "Hello world" --character robot
+python -m liquid_ascii --help
+python -m liquid_ascii --character alien --scheme green --duration 30
+python -m liquid_ascii --static --expression happy --emojis
+python -m liquid_ascii --speak "Hello world" --character robot
 
 # Deactivate when done
 deactivate
@@ -200,5 +200,5 @@ Windows users should use PowerShell equivalents:
 Or run directly after activating venv:
 ```powershell
 .\.venv\Scripts\Activate.ps1
-python -m src.main --static
+python -m liquid_ascii --static
 ```

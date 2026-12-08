@@ -35,7 +35,7 @@ cd "$PROJECT_DIR"
 echo -e "${GREEN}Rendering static frame with default character...${NC}"
 echo ""
 
-python -m src.main --static
+python -m liquid_ascii --static
 
 echo ""
 echo "================================="

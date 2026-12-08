@@ -4,7 +4,7 @@ import time
 
 import numpy as np
 
-from src.model.head import (
+from liquid_ascii.model.head import (
     CharacterHead,
     Head,
     HeadGeometry,

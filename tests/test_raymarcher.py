@@ -2,10 +2,10 @@
 
 import numpy as np
 
-from src.renderer.camera import Camera
-from src.renderer.quality import QualityLevel
-from src.renderer.raymarcher import AdaptiveRaymarcher, Raymarcher
-from src.renderer.shading import ASCIIShader
+from liquid_ascii.renderer.camera import Camera
+from liquid_ascii.renderer.quality import QualityLevel
+from liquid_ascii.renderer.raymarcher import AdaptiveRaymarcher, Raymarcher
+from liquid_ascii.renderer.shading import ASCIIShader
 
 
 class TestRaymarcherInitialization:

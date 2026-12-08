@@ -7,10 +7,10 @@ Shows how edge detection creates clear character silhouettes.
 
 import time
 
-from src.model import CharacterHead
-from src.renderer import ASCIIShader, Camera, Raymarcher
-from src.renderer.quality import QualityLevel
-from src.terminal import Display
+from liquid_ascii.model import CharacterHead
+from liquid_ascii.renderer import ASCIIShader, Camera, Raymarcher
+from liquid_ascii.renderer.quality import QualityLevel
+from liquid_ascii.terminal import Display
 
 
 def main():

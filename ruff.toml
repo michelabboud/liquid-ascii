@@ -52,4 +52,4 @@ exclude = [
 "tests/**/*.py" = ["E501"]  # Allow long lines in tests
 
 [lint.isort]
-known-first-party = ["src"]
+known-first-party = ["liquid_ascii"]

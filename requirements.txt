@@ -1,3 +1,5 @@
+# Canonical dependency definitions live in pyproject.toml.
+# Prefer: uv pip install -e .  (or uv pip install -e ".[dev]" for development)
 blessed>=1.53.0
 numpy>=2.5.5
 edge-tts>=7.4.2

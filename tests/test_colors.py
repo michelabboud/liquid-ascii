@@ -1,6 +1,6 @@
 """Tests for color system and schemes."""
 
-from src.terminal.colors import (
+from liquid_ascii.terminal.colors import (
     PRESET_SCHEMES,
     RGB,
     ColorMode,

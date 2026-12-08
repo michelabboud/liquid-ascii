@@ -13,7 +13,7 @@ OPENCL_AVAILABLE = importlib.util.find_spec("pyopencl") is not None
 @pytest.mark.skipif(not OPENCL_AVAILABLE, reason="PyOpenCL not installed")
 def test_opencl_import():
     """Test that OpenCL renderer module can be imported."""
-    from src.renderer.opencl.cl_renderer import OpenCLRenderer
+    from liquid_ascii.renderer.opencl.cl_renderer import OpenCLRenderer
 
     assert OpenCLRenderer is not None
 
@@ -21,7 +21,7 @@ def test_opencl_import():
 @pytest.mark.skipif(not OPENCL_AVAILABLE, reason="PyOpenCL not installed")
 def test_list_opencl_devices():
     """Test listing OpenCL devices."""
-    from src.renderer.opencl.cl_renderer import list_opencl_devices
+    from liquid_ascii.renderer.opencl.cl_renderer import list_opencl_devices
 
     devices = list_opencl_devices()
     # Should return a list (may be empty if no devices)
@@ -40,7 +40,7 @@ def test_list_opencl_devices():
 @pytest.mark.skipif(not OPENCL_AVAILABLE, reason="PyOpenCL not installed")
 def test_get_best_opencl_device():
     """Test getting best OpenCL device."""
-    from src.renderer.opencl.cl_renderer import get_best_opencl_device
+    from liquid_ascii.renderer.opencl.cl_renderer import get_best_opencl_device
 
     result = get_best_opencl_device()
     # May be None if no devices, or tuple of (platform_idx, device_idx)
@@ -53,8 +53,8 @@ def test_get_best_opencl_device():
 @pytest.mark.skipif(not OPENCL_AVAILABLE, reason="PyOpenCL not installed")
 def test_opencl_renderer_creation():
     """Test OpenCL renderer can be created."""
-    from src.renderer import ASCIIShader, Camera
-    from src.renderer.opencl.cl_renderer import OpenCLRenderer, get_best_opencl_device
+    from liquid_ascii.renderer import ASCIIShader, Camera
+    from liquid_ascii.renderer.opencl.cl_renderer import OpenCLRenderer, get_best_opencl_device
 
     device = get_best_opencl_device()
     if device is None:
@@ -83,9 +83,9 @@ def test_opencl_renderer_creation():
 @pytest.mark.skipif(not OPENCL_AVAILABLE, reason="PyOpenCL not installed")
 def test_opencl_render_frame():
     """Test rendering a frame with OpenCL."""
-    from src.model import CharacterHead
-    from src.renderer import ASCIIShader, Camera
-    from src.renderer.opencl.cl_renderer import OpenCLRenderer, get_best_opencl_device
+    from liquid_ascii.model import CharacterHead
+    from liquid_ascii.renderer import ASCIIShader, Camera
+    from liquid_ascii.renderer.opencl.cl_renderer import OpenCLRenderer, get_best_opencl_device
 
     device = get_best_opencl_device()
     if device is None:
@@ -122,8 +122,8 @@ def test_opencl_render_frame():
 @pytest.mark.skipif(not OPENCL_AVAILABLE, reason="PyOpenCL not installed")
 def test_opencl_cleanup():
     """Test OpenCL renderer cleanup."""
-    from src.renderer import ASCIIShader, Camera
-    from src.renderer.opencl.cl_renderer import OpenCLRenderer, get_best_opencl_device
+    from liquid_ascii.renderer import ASCIIShader, Camera
+    from liquid_ascii.renderer.opencl.cl_renderer import OpenCLRenderer, get_best_opencl_device
 
     device = get_best_opencl_device()
     if device is None:

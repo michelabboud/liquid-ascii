@@ -2,7 +2,7 @@
 
 import pytest
 
-from src.model.visemes import (
+from liquid_ascii.model.visemes import (
     PHONEME_TO_VISEME,
     RHUBARB_TO_VISEME,
     VISEME_SHAPES,

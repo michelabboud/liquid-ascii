@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.5.2] - 2026-12-08
+
+### Changed
+- **Packaging (`src/liquid_ascii/` layout, ADR 0001)**: Moved package modules from top-level `src` into standard `src/liquid_ascii/` layout, added `src/liquid_ascii/__main__.py`, updated `liquid-ascii` console script to `liquid_ascii.main:main`, and updated all tests, examples, benchmarks, demo scripts, Dockerfile, dev scripts, and CI workflows to import `liquid_ascii` / invoke `python -m liquid_ascii`.
+- **Dependency Consolidation**: Standardized `dev.sh`, `scripts/dev.ps1`, and CI workflows on `pyproject.toml` (`uv pip install -e ".[dev]"`), added missing `pytest-mock` and `pytest-benchmark` dev extras to `pyproject.toml`, and documented `pyproject.toml` as the canonical source in `requirements.txt`.
+- **WebGL Path Resolution**: Updated `AvatarServer` to resolve `webgl/` relative to the repository root in the new `src/liquid_ascii/` layout with a `Path.cwd() / "webgl"` fallback.
+
 ## [0.5.1] - 2026-12-08
 
 ### Fixed

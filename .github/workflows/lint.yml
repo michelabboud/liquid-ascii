@@ -56,7 +56,7 @@ jobs:
     - name: Run mypy
       run: |
         source .venv/bin/activate
-        mypy src/
+        mypy src/liquid_ascii/
 
   lint-summary:
     name: Lint Summary

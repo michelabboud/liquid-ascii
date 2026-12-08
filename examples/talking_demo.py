@@ -16,10 +16,10 @@ import sys
 
 sys.path.insert(0, str(__file__).rsplit("/", 2)[0])
 
-from src.audio import AudioPlayer, EdgeTTSEngine, LipSyncGenerator
-from src.model import Head
-from src.model.visemes import VisemeController
-from src.renderer import ASCIIShader, Camera, Raymarcher
+from liquid_ascii.audio import AudioPlayer, EdgeTTSEngine, LipSyncGenerator
+from liquid_ascii.model import Head
+from liquid_ascii.model.visemes import VisemeController
+from liquid_ascii.renderer import ASCIIShader, Camera, Raymarcher
 
 
 async def main():

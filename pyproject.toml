@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "liquid-ascii"
-version = "0.5.1"
+version = "0.5.2"
 description = "Terminal-based ASCII art animation with liquid 3D rendering, gestures, and lip sync"
 readme = "README.md"
 requires-python = ">=3.12"
@@ -66,6 +66,8 @@ dev = [
     "pytest>=9.2.0",
     "pytest-asyncio>=1.5.0",
     "pytest-cov>=7.1.0",
+    "pytest-mock>=3.17.0",
+    "pytest-benchmark>=5.3.1",
     "ruff>=0.17.6",
     "mypy>=2.4.1",
     "pre-commit>=4.7.0",
@@ -81,8 +83,8 @@ lint = [
 ]
 
 [project.scripts]
-liquid-ascii = "src.main:main"
+liquid-ascii = "liquid_ascii.main:main"
 
 [tool.setuptools.packages.find]
-where = ["."]
-include = ["src*"]
+where = ["src"]
+include = ["liquid_ascii*"]

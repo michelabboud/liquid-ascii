@@ -53,7 +53,11 @@ class AvatarServer:
         self.tts_api_key = tts_api_key
         self.play_locally = play_locally
         self.allow_backend_override = allow_backend_override
-        self.webgl_dir = webgl_dir or (Path(__file__).resolve().parent.parent / "webgl")
+        if webgl_dir is not None:
+            self.webgl_dir = webgl_dir
+        else:
+            repo_webgl = Path(__file__).resolve().parent.parent.parent / "webgl"
+            self.webgl_dir = repo_webgl if repo_webgl.exists() else (Path.cwd() / "webgl")
 
         self.clients: set[web.WebSocketResponse] = set()
         self._player = AudioPlayer() if play_locally else None

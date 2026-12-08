@@ -65,7 +65,7 @@ RUN useradd -m -u 1000 liquidascii && \
 USER liquidascii
 
 # Default entry point
-ENTRYPOINT ["python", "-m", "src.main"]
+ENTRYPOINT ["liquid-ascii"]
 
 # Default command (can be overridden)
 CMD ["--help"]
@@ -73,4 +73,4 @@ CMD ["--help"]
 # Metadata
 LABEL maintainer="Liquid ASCII Contributors"
 LABEL description="Terminal-based ASCII art animation with liquid 3D rendering and lip sync"
-LABEL version="0.5.1"
+LABEL version="0.5.2"

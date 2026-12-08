@@ -188,17 +188,10 @@ function Install-Requirements {
 
     Enable-VirtualEnvironment
 
-    Write-Info "Installing packages with uv pip..."
+    Write-Info "Installing package and dev dependencies from pyproject.toml with uv pip..."
 
     try {
-        uv pip install -r $Script:RequirementsFile
-
-        # Install package in editable mode
-        $pyprojectPath = Join-Path $Script:ScriptRoot "pyproject.toml"
-        if (Test-Path $pyprojectPath) {
-            Write-Info "Installing package in editable mode..."
-            uv pip install -e $Script:ScriptRoot
-        }
+        uv pip install -e "$($Script:ScriptRoot)[dev]"
 
         Write-Success "Dependencies installed successfully"
         return $true
@@ -218,13 +211,7 @@ function Update-Requirements {
     Write-Info "Upgrading packages with uv pip..."
 
     try {
-        uv pip install --upgrade -r $Script:RequirementsFile
-
-        # Upgrade package in editable mode
-        $pyprojectPath = Join-Path $Script:ScriptRoot "pyproject.toml"
-        if (Test-Path $pyprojectPath) {
-            uv pip install --upgrade -e $Script:ScriptRoot
-        }
+        uv pip install --upgrade -e "$($Script:ScriptRoot)[dev]"
 
         Write-Success "Dependencies updated successfully"
         return $true
@@ -254,10 +241,10 @@ function Start-Project {
     try {
         if ($Args.Count -eq 0) {
             Write-Info "Running in demo mode (use --help to see options)"
-            python -m src.main
+            python -m liquid_ascii
         }
         else {
-            python -m src.main $Args
+            python -m liquid_ascii $Args
         }
     }
     finally {
@@ -290,7 +277,7 @@ function Start-BackgroundProject {
 
     try {
         # Start process in background
-        $process = Start-Process -FilePath "python" -ArgumentList "-m", "src.main", $Args `
+        $process = Start-Process -FilePath "python" -ArgumentList "-m", "liquid_ascii", $Args `
             -NoNewWindow -PassThru -RedirectStandardOutput $Script:LogFile -RedirectStandardError $Script:LogFile
 
         $process.Id | Out-File $Script:PidFile -Encoding ASCII

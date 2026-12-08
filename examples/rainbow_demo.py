@@ -12,9 +12,9 @@ import time
 
 sys.path.insert(0, str(__file__).rsplit("/", 2)[0])
 
-from src.model import Head
-from src.renderer import ASCIIShader, Camera, Raymarcher
-from src.terminal.colors import RainbowColors, reset_color, rgb_to_ansi_escape
+from liquid_ascii.model import Head
+from liquid_ascii.renderer import ASCIIShader, Camera, Raymarcher
+from liquid_ascii.terminal.colors import RainbowColors, reset_color, rgb_to_ansi_escape
 
 
 def render_with_rainbow(frame: str, rainbow: RainbowColors, width: int, height: int) -> str:
