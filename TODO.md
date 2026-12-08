@@ -506,9 +506,9 @@
 
 ### Plans & Guides
 
-- [GPU_ACCELERATION_PLAN.md](./GPU_ACCELERATION_PLAN.md) - Full technical plan
+- [GPU_ACCELERATION_PLAN.md](./docs/guides/GPU_ACCELERATION_PLAN.md) - Full technical plan
 - [CLAUDE.md](./CLAUDE.md) - Project overview for AI
-- [ANIMATION_GUIDE.md](./docs/ANIMATION_GUIDE.md) - Animation system
+- [ANIMATION_GUIDE.md](./docs/guides/ANIMATION_GUIDE.md) - Animation system
 
 ### Technical References
 

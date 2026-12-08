@@ -5,270 +5,148 @@ This document describes the technical architecture of Liquid ASCII Art Animation
 ## Overview
 
 ```
-┌─────────────────────────────────────────────────────────────────┐
-│                        User Interface                            │
-│                     (Terminal / CLI)                             │
-└───────────────────────────┬─────────────────────────────────────┘
-                            │
-┌───────────────────────────▼─────────────────────────────────────┐
-│                       Main Controller                            │
-│                        (src/main.py)                             │
-└─────┬─────────────┬─────────────┬─────────────┬─────────────────┘
-      │             │             │             │
-      ▼             ▼             ▼             ▼
-┌─────────┐   ┌─────────┐   ┌─────────┐   ┌─────────┐
-│Renderer │   │  Model  │   │  Audio  │   │Terminal │
-│ Package │   │ Package │   │ Package │   │ Package │
-└─────────┘   └─────────┘   └─────────┘   └─────────┘
+┌─────────────────────────────────────────────────────────────────────────┐
+│                    User Interfaces & Entry Points                        │
+│        CLI (`liquid-ascii` / `python -m liquid_ascii`)  │  WebGL2 UI    │
+└───────────────────────────────┬─────────────────────────┴───────┬───────┘
+                                │                                 │ HTTP/WS
+┌───────────────────────────────▼─────────┐   ┌───────────────────▼───────┐
+│        CLI & Execution Modes            │   │       AvatarServer        │
+│ `liquid_ascii/cli.py` + `modes/*.py`    │   │ `liquid_ascii/server.py`  │
+└────┬─────────┬─────────┬─────────┬──────┘   └──────────┬────────────────┘
+     │         │         │         │                     │
+     ▼         ▼         ▼         ▼                     ▼
+┌─────────┐┌────────┐┌────────┐┌──────────┐   ┌───────────────────────────┐
+│Renderer ││ Model  ││ Audio  ││ Terminal │   │ Chat & Config / Tutor     │
+│Package  ││Package ││Package ││ Package  │   │ `chat/`, `config/`,       │
+└─────────┘└────────┘└────────┘└──────────┘   │ `tutor.py`                │
+                                              └───────────────────────────┘
 ```
 
-## Package Structure
+## Package Structure (`src/liquid_ascii/`)
 
-### Renderer Package (`src/renderer/`)
+See [ADR 0001](docs/adr/0001-src-liquid-ascii-package-layout.md) for the rationale behind the `src/liquid_ascii/` layout.
 
-Handles 3D-to-ASCII conversion using raymarching and signed distance functions.
+### CLI & Modes (`cli.py`, `main.py`, `__main__.py`, `modes/`)
+
+```
+liquid_ascii/
+├── __init__.py     # Package version (__version__)
+├── __main__.py     # `python -m liquid_ascii` entry point
+├── main.py         # Backwards-compatible facade re-exporting cli & mode runners
+├── cli.py          # Argument parser, info commands, config merging, dispatch
+└── modes/
+    ├── common.py   # Resolution calculation, renderer factory, effects setup
+    ├── demo.py     # Animated idle/expressions/talk/morph, interactive, static modes
+    ├── speak.py    # --speak, --speak-audio, --stdin, --tutor modes
+    └── chat.py     # Interactive LLM chat + voice + sentiment-driven expressions
+```
+
+### Renderer Package (`renderer/`)
+
+Handles 3D-to-ASCII conversion using vectorized NumPy SDF raymarching.
 
 ```
 renderer/
-├── sdf.py          # SDF primitives and boolean operations
-├── raymarcher.py   # Ray marching algorithm
-├── shading.py      # Lighting and ASCII character mapping
-└── camera.py       # View projection and ray generation
+├── sdf.py          # Scalar + vectorized SDF primitives & smooth boolean ops
+├── raymarcher.py   # Bounding-sphere culled batch raymarcher, 4-tap normals, 3-tap AO
+├── shading.py      # Blinn-Phong lighting presets, cel shading, ASCII ramps
+├── camera.py       # Perspective camera, ray grid generation, aspect compensation
+├── quality.py      # Quality presets & AdaptiveQualityController
+└── opencl/         # Optional PyOpenCL GPU acceleration backend
 ```
 
-**Key Concepts:**
+### Model Package (`model/`)
 
-1. **SDF Primitives** - Mathematical functions that return the distance from a point to a surface
-2. **Smooth Operations** - Blend SDFs together for liquid-like morphing
-3. **Raymarching** - Step along rays until hitting surfaces
-4. **ASCII Shading** - Map lighting intensity to characters
-
-### Model Package (`src/model/`)
-
-Defines the 3D head model and animation system.
+Defines the 3D head models, 16 sculpted character silhouettes, expressions, gestures, and morphing.
 
 ```
 model/
-├── head.py         # Head SDF composition
-├── visemes.py      # Mouth shapes for speech
-└── animation.py    # Easing functions and controllers
+├── head.py         # Head, CharacterHead (16 presets), MorphingHead (SDF interpolation)
+├── expressions.py  # 11 3D facial expression presets & smooth transitions
+├── visemes.py      # Phoneme-to-viseme mapping & VisemeController interpolation
+├── animation.py    # Easing functions, organic idle noise, blinking, breathing
+└── gestures.py     # Nod, head-shake, tilt, and look-at gestures
 ```
 
-**Head Composition:**
+### Audio Package (`audio/`)
 
-```
-Head SDF = Ellipsoid (main head)
-         - Smooth Subtract: Eye sockets
-         + Smooth Union: Eyeballs
-         - Smooth Subtract: Mouth cavity
-         + Smooth Union: Nose
-```
-
-### Audio Package (`src/audio/`)
-
-Text-to-speech and audio playback with lip sync.
+Pluggable TTS synthesis, universal waveform lip sync, and cross-platform playback.
 
 ```
 audio/
-├── tts.py          # Edge TTS integration
-├── player.py       # Audio playback with timing
-└── lipsync.py      # Viseme generation from speech
+├── tts.py          # create_tts_engine(): edge, openai, elevenlabs, espeak, piper
+├── lipsync.py      # AudioLipSyncSampler (RMS + FFT centroid + ZCR) & LipSyncGenerator
+└── player.py       # AudioPlayer (sounddevice + ffplay/paplay/pw-play/afplay fallback)
 ```
 
-**Lip Sync Pipeline:**
+### Terminal, Chat, Config, Tutor & Server
 
 ```
-Text → TTS Engine → Audio + Word Timings → Viseme Cues → Animation
+terminal/           # Display (blessed), ColorScheme/Rainbow/Gradient, EffectsCompositor, Input
+chat/               # ChatBot, ChatSession, LLM backends (Ollama/OpenAI), Memory, VoiceChatController
+config/             # AppConfig schema, YAML/JSON ConfigLoader, path-safe PresetManager
+tutor.py            # MarkdownParser & TextTutor narration engine
+server.py           # aiohttp HTTP/WebSocket daemon (--serve) bridging API & webgl/
 ```
 
-### Terminal Package (`src/terminal/`)
+### WebGL2 Browser Viewer (`webgl/`)
 
-Display and color management.
-
-```
-terminal/
-├── display.py      # Blessed terminal handling
-└── colors.py       # Color schemes and rainbow effects
-```
+Standalone browser GPU raymarching viewer served at `/` by `liquid-ascii --serve`. Character geometry in `webgl/js/characters.js` mirrors `src/liquid_ascii/model/head.py` and is verified by `tests/test_characters.py`.
 
 ## Data Flow
 
-### Rendering Pipeline
+### Vectorized Rendering Pipeline
 
 ```
-1. Scene Definition (Head SDF)
+1. Scene State (CharacterHead / MorphingHead + HeadState)
        │
        ▼
-2. Ray Generation (Camera)
+2. Batch Ray Generation (Camera: W × H rays with terminal aspect ratio)
        │
        ▼
-3. Raymarching Loop
-   ┌──────────────────┐
-   │ For each pixel:  │
-   │   Cast ray       │
-   │   March forward  │
-   │   Check SDF dist │
-   │   If hit: shade  │
-   └──────────────────┘
+3. Analytical Bounding-Sphere Culling (skip background rays)
        │
        ▼
-4. Surface Normal Calculation
+4. Masked Sphere Tracing (evaluate vectorized SDF on active rays only)
        │
        ▼
-5. Lighting Computation (Phong)
+5. 4-Tap Tetrahedral Normals + 3-Tap SDF Ambient Occlusion
        │
        ▼
-6. ASCII Character Selection
+6. Blinn-Phong Lighting / Cel-Shading Posterization → ASCII + Feature Colors
        │
        ▼
-7. Color Application (optional)
+7. Optional EffectsCompositor (particles, trails, glitch, scanlines, matrix, DoF)
        │
        ▼
-8. Terminal Output
+8. Terminal Frame Buffer Output (Display)
 ```
 
-### Animation Pipeline
+### Universal Speech & Lip-Sync Pipeline
 
 ```
-1. Time Update (dt)
+Text / Audio Input
        │
-       ├──▶ Idle Animation (organic noise, blinking)
-       │
-       ├──▶ Lip Sync (viseme interpolation)
-       │
-       └──▶ User Input (expressions)
+       ├──▶ Pluggable TTS Engine (edge / openai / elevenlabs / espeak / piper)
+       │         └─▶ Audio file (+ optional word timings)
        │
        ▼
-2. Head State Update
-   - mouth_openness
-   - blink_amount
-   - eye_look
-   - head_tilt
+AudioLipSyncSampler (25 ms windows: RMS loudness + FFT centroid + ZCR)
        │
-       ▼
-3. SDF Regeneration
-       │
-       ▼
-4. Frame Render
+       ├──▶ Terminal playback (AudioPlayer thread + animation loop)
+       └──▶ WebSocket broadcast (`AvatarServer` → `webgl/` browser viewer)
 ```
 
-### Speech Pipeline
+## Security & Trust Boundaries (`--serve` & Config)
 
-```
-1. Text Input
-       │
-       ▼
-2. TTS Synthesis (Edge TTS)
-   → Audio file
-   → Word timestamps
-       │
-       ▼
-3. Lip Sync Generation
-   → Viseme cues with timing
-       │
-       ▼
-4. Synchronized Playback
-   ┌────────────────────────┐
-   │ Audio Thread           │
-   │   └──▶ Current position│
-   │                        │
-   │ Animation Loop         │
-   │   Query position       │
-   │   Get viseme for time  │
-   │   Update mouth shape   │
-   │   Render frame         │
-   └────────────────────────┘
-```
-
-## Key Algorithms
-
-### Signed Distance Functions
-
-The SDF returns the shortest distance from point `p` to a surface:
-- Positive = outside
-- Negative = inside
-- Zero = on surface
-
-**Smooth Union (liquid blending):**
-
-```python
-def sdf_smooth_union(d1, d2, k):
-    h = max(k - abs(d1 - d2), 0.0) / k
-    return min(d1, d2) - h * h * k * 0.25
-```
-
-The parameter `k` controls blend radius.
-
-### Raymarching
-
-```python
-def raymarch(origin, direction, sdf, max_steps=64):
-    t = 0.0
-    for _ in range(max_steps):
-        point = origin + t * direction
-        dist = sdf(point)
-        if dist < 0.001:  # Hit surface
-            return t, point
-        t += dist  # Safe step (sphere tracing)
-        if t > 100:
-            break
-    return None, None
-```
-
-### Viseme Interpolation
-
-Smooth transitions between mouth shapes:
-
-```python
-def interpolate_viseme(current, target, t):
-    # Hermite interpolation for smooth movement
-    t_smooth = t * t * (3 - 2 * t)
-    return lerp(current, target, t_smooth)
-```
-
-## Performance Considerations
-
-### Rendering Optimization
-
-1. **Limited Resolution** - Default 80x40 characters
-2. **Reduced Ray Steps** - Max 50 iterations
-3. **Early Ray Termination** - Stop when hit or too far
-4. **Frame Rate Control** - Target 15-30 FPS
-
-### Memory Usage
-
-- Frame buffer: ~3KB per frame
-- Audio buffers: ~1MB during playback
-- SDF evaluation: O(1) per point
+- **`POST /api/speak`**: Caller-supplied `backend`, `url`, `model`, and `api_key` overrides are rejected with HTTP `403` by default (`allow_backend_override=False`) to prevent SSRF and arbitrary local model reads. Operators can explicitly opt in with `--allow-tts-override`.
+- **`POST /api/speak-audio`**: JSON `format` values are restricted to `ALLOWED_AUDIO_FORMATS` (`wav`, `mp3`, `ogg`, `flac`), returning HTTP `400` otherwise.
+- **`--play-locally`**: Server-owned temporary playback files are tracked and cleaned up deterministically on next playback and `app.on_cleanup`.
+- **`PresetManager`**: Preset names are validated against path separators/traversal and resolved strictly inside `presets_dir`.
 
 ## Extension Points
 
-### Adding New Characters
-
-1. Create geometry in `model/head.py`
-2. Add preset in `CharacterHead._get_character_geometry()`
-
-### Adding New Color Schemes
-
-1. Define RGB values in `terminal/colors.py`
-2. Add to `PRESET_SCHEMES` dictionary
-
-### Adding TTS Backends
-
-1. Implement `TTSEngine` interface in `audio/tts.py`
-2. Override `synthesize()` and `list_voices()`
-
-## Dependencies Graph
-
-```
-numpy ──────┬──▶ renderer/sdf.py
-            └──▶ audio/player.py
-
-blessed ────────▶ terminal/display.py
-
-edge-tts ───────▶ audio/tts.py
-
-sounddevice ────▶ audio/player.py
-
-scipy ──────────▶ audio/player.py (WAV loading)
-```
+1. **New Characters**: Add geometry + sculpting in `src/liquid_ascii/model/head.py` and mirror geometry in `webgl/js/characters.js` (checked by `tests/test_characters.py`).
+2. **New TTS Backends**: Subclass `BaseTTSEngine` in `src/liquid_ascii/audio/tts.py` and register in `create_tts_engine()`.
+3. **New Color Schemes / Lighting / Effects**: Extend `PRESET_SCHEMES` (`terminal/colors.py`), `LIGHTING_PRESETS` (`renderer/shading.py`), or `EffectsCompositor` (`terminal/effects.py`).

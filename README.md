@@ -9,7 +9,7 @@
 [![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-2ea44f)](LICENSE)
 [![WebGL2](https://img.shields.io/badge/WebGL2-ASCII%20%2B%203D-00d17a?logo=webgl&logoColor=white)](webgl/README.md)
-[![Tests](https://img.shields.io/badge/tests-365%20passing-2ea44f)](tests/)
+[![Tests](https://img.shields.io/badge/tests-445%20passing-2ea44f)](tests/)
 
 *A real-time 3D talking-head ASCII art engine powered by vectorized Signed Distance Function (SDF) raymarching, smooth liquid-metal boolean morphing, pluggable text-to-speech, frame-accurate audio lip-sync, and a 60 FPS WebGL2 browser viewer.*
 
@@ -183,7 +183,7 @@ printf '{"text":"Hey there!","expression":"happy"}\n{"text":"Whoa!","expression"
 |---|---|---|
 | `/` | `GET` | Serves the live WebGL2 ASCII/3D viewer (`webgl/index.html`) |
 | `/api/health` | `GET` | Server status, active character/expression, connected client count |
-| `/api/speak` | `POST` | JSON `{"text", "character?", "expression?", "backend?", "voice?"}` — synthesizes speech, computes lip-sync envelope, broadcasts to WebGL clients |
+| `/api/speak` | `POST` | JSON `{"text", "character?", "expression?", "voice?"}` — synthesizes speech, computes lip-sync envelope, broadcasts to WebGL clients (per-request `backend`/`url`/`model`/`api_key` overrides require `--allow-tts-override`) |
 | `/api/speak-audio` | `POST` | Raw `audio/wav` or `audio/mpeg` bytes (or JSON `audio_base64`) — computes waveform lip-sync and broadcasts |
 | `/api/state` | `POST` | JSON `{"character?", "expression?", "smile?", "eyebrow_raise?"}` — live-updates avatar state |
 | `/ws` | `GET` | WebSocket channel pushing live audio, lip-sync, and state updates to browser clients |
@@ -220,17 +220,22 @@ liquid-ascii --character skull --lighting noir --cel-shading
 
 ```
 liquid-ascii/
-├── src/
+├── src/liquid_ascii/
+│   ├── cli.py             # CLI parser, config merging, mode dispatch
+│   ├── main.py            # Compatibility facade (`liquid-ascii` / `python -m liquid_ascii`)
+│   ├── modes/             # Execution modes (common, demo, speak/stdin/tutor, chat)
 │   ├── renderer/          # Vectorized NumPy SDF primitives, camera, Blinn-Phong shader,
 │   │   ├── sdf.py         #   bounding-sphere raymarcher, 3-tap AO, OpenCL kernel
 │   │   ├── raymarcher.py
 │   │   ├── camera.py
 │   │   ├── shading.py
+│   │   ├── quality.py
 │   │   └── opencl/
 │   ├── model/             # 16 sculpted SDF characters, MorphingHead, live 3D expressions,
 │   │   ├── head.py        #   visemes, gestures, organic idle & secondary motion
 │   │   ├── expressions.py
 │   │   ├── visemes.py
+│   │   ├── animation.py
 │   │   └── gestures.py
 │   ├── audio/             # Pluggable TTS (Edge/OpenAI/ElevenLabs/espeak/Piper),
 │   │   ├── tts.py         #   RMS+FFT waveform lip-sync, PortAudio + CLI audio player
@@ -238,12 +243,13 @@ liquid-ascii/
 │   │   └── player.py
 │   ├── terminal/          # Truecolor display, color schemes, interactive input, FX compositor
 │   ├── chat/              # Ollama/OpenAI streaming chat + character personalities + memory
+│   ├── config/            # YAML/JSON config loader & path-safe PresetManager
 │   ├── server.py          # aiohttp HTTP/WebSocket TTS & WebGL lip-sync server (--serve)
-│   ├── tutor.py           # Markdown-to-speech tutor
-│   └── main.py            # CLI entry point
+│   └── tutor.py           # Markdown-to-speech tutor
 ├── webgl/                 # Standalone WebGL2 GPU raymarching app (ASCII + 3D + Web Audio)
+├── docs/                  # Guides, ADRs, plans, and architecture notes
 ├── examples/              # Python API examples
-└── tests/                 # 365 automated unit & integration tests
+└── tests/                 # 445 automated unit & integration tests (77% coverage)
 ```
 
 1. **Vectorized SDF Raymarching**: Every frame casts rays for the terminal grid in a single NumPy batch, analytically culls background rays via a bounding sphere, evaluates smooth boolean SDFs (`sdf_smooth_union_vec`, `sdf_smooth_subtraction_vec`, `sdf_round_cone_vec`, `sdf_rounded_box_vec`, `sdf_torus_vec`), computes 4-tap tetrahedral normals, and applies 3-tap SDF ambient occlusion for crisp facial depth.
@@ -255,11 +261,13 @@ liquid-ascii/
 ## Development & Testing
 
 ```bash
-# Run full test suite (365 tests)
+# Run full test suite (445 tests, 77% coverage)
 pytest
 
-# Lint with ruff
-ruff check src/ tests/
+# Lint, format check, and type check
+ruff check .
+ruff format --check .
+mypy src/liquid_ascii/
 
 # Explore CLI options
 liquid-ascii --help
@@ -269,7 +277,7 @@ liquid-ascii --list-lighting
 liquid-ascii --list-schemes
 ```
 
-More docs: [QUICKSTART.md](QUICKSTART.md) · [ARCHITECTURE.md](ARCHITECTURE.md) · [INSTALL.md](INSTALL.md) · [webgl/README.md](webgl/README.md) · [CHANGELOG.md](CHANGELOG.md)
+More docs: [QUICKSTART.md](QUICKSTART.md) · [ARCHITECTURE.md](ARCHITECTURE.md) · [INSTALL.md](INSTALL.md) · [docs/guides/ANIMATION_GUIDE.md](docs/guides/ANIMATION_GUIDE.md) · [docs/guides/BUILD.md](docs/guides/BUILD.md) · [webgl/README.md](webgl/README.md) · [CHANGELOG.md](CHANGELOG.md)
 
 ---
 

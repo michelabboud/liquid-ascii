@@ -223,9 +223,9 @@ export PULSE_SERVER=tcp:$HOST_IP
 
 Quick references:
 - **[WSL_README.md](WSL_README.md)** - One-page quick fix
-- **[docs/WSL_AUDIO_FIX.md](docs/WSL_AUDIO_FIX.md)** - Complete troubleshooting guide
-- **[QUICKSTART.md](QUICKSTART.md)** - General quick start
-- **[INSTALL.md](INSTALL.md)** - Full installation guide
+- **[docs/WSL_AUDIO_FIX.md](../WSL_AUDIO_FIX.md)** - Complete troubleshooting guide
+- **[QUICKSTART.md](../../QUICKSTART.md)** - General quick start
+- **[INSTALL.md](../../INSTALL.md)** - Full installation guide
 
 Scripts:
 - **`./scripts/fix_wsl_audio.sh`** - WSL-side audio fix
@@ -285,9 +285,9 @@ Scripts:
 ### Documentation
 
 1. **[WSL_README.md](WSL_README.md)** - Quick one-page guide
-2. **[docs/WSL_AUDIO_FIX.md](docs/WSL_AUDIO_FIX.md)** - Complete troubleshooting
-3. Updated **[INSTALL.md](INSTALL.md)** - Added WSL audio section
-4. Updated **[QUICKSTART.md](QUICKSTART.md)** - Added WSL notes
+2. **[docs/WSL_AUDIO_FIX.md](../WSL_AUDIO_FIX.md)** - Complete troubleshooting
+3. Updated **[INSTALL.md](../../INSTALL.md)** - Added WSL audio section
+4. Updated **[QUICKSTART.md](../../QUICKSTART.md)** - Added WSL notes
 
 ### Everything else still works!
 
@@ -322,7 +322,7 @@ All your other tools work perfectly:
 
 **Questions?**
 - Check: `./dev.sh status`
-- Read: `cat WSL_README.md`
+- Read: `cat docs/guides/WSL_README.md`
 - Help: `./dev.sh help`
 
 ---

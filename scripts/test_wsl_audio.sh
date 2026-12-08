@@ -166,7 +166,7 @@ else
     echo -e "${RED}✗ Some tests failed${NC}"
     echo ""
     echo "Complete the Windows setup first:"
-    echo "  cat WINDOWS_SETUP_INSTRUCTIONS.txt"
+    echo "  cat docs/guides/WINDOWS_SETUP_INSTRUCTIONS.txt"
     echo ""
     echo "Or see the full guide:"
     echo "  cat docs/WSL_AUDIO_FIX.md"

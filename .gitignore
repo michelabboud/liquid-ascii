@@ -167,3 +167,6 @@ uv.lock
 # PID files for background processes
 *.pid
 .liquid-ascii.pid
+
+# Profiler outputs
+*.stats

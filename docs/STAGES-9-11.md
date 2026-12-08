@@ -200,7 +200,7 @@ git push origin v0.2.0
 
 ### Build Scripts Documentation
 
-Complete distribution guide in `BUILD.md`:
+Complete distribution guide in `docs/guides/BUILD.md`:
 - Local package building
 - Docker image creation
 - PyPI publication (manual and automated)
@@ -918,5 +918,5 @@ Stages 9-12 implementation includes:
 For more information:
 - [Main README](../README.md)
 - [Features Documentation](FEATURES.md) (Stages 5-8)
-- [Build Guide](../BUILD.md)
+- [Build Guide](guides/BUILD.md)
 - [Installation Guide](../INSTALL.md)

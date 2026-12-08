@@ -129,8 +129,8 @@ NEED HELP?
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
   • Full documentation: cat docs/WSL_AUDIO_FIX.md
-  • Quick guide: cat WSL_README.md
-  • Summary: cat .wsl-audio-summary.md
+  • Quick guide: cat docs/guides/WSL_README.md
+  • Summary: cat docs/guides/wsl-audio-summary.md
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 

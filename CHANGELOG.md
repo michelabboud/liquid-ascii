@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.5.5] - 2026-12-08
+
+### Changed
+- **Root Documentation Organization**: Moved standalone guides and historical summary notes (`ANIMATION_GUIDE.md`, `BUILD.md`, `GPU_ACCELERATION_PLAN.md`, `WSL_README.md`, `WINDOWS_SETUP_INSTRUCTIONS.txt`, `.dev-summary.md`, `.wsl-audio-summary.md`) into `docs/guides/` and updated cross-references across `README.md`, `TODO.md`, `docs/STAGES-9-11.md`, and `scripts/test_wsl_audio.sh`.
+- **Documentation Sync**: Updated `CLAUDE.md` (added `Dev mode: mvp`, Python 3.12+, `src/liquid_ascii/` layout, `cli.py`/`modes/`, `--serve`, pluggable TTS & waveform lip-sync), `ARCHITECTURE.md`, and `README.md` (package layout, `--allow-tts-override`, updated test counts and commands).
+- **Hygiene**: Added `*.stats` to `.gitignore` and logged tracked removal candidates (`profile.stats`, `src/liquid_ascii/audio/tts_offline.py`) in `BACKLOG.md` for explicit approval.
+
 ## [0.5.4] - 2026-12-08
 
 ### Added
